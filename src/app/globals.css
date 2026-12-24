@@ -1,0 +1,314 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/urbanist";
+
+/* Dark mode follows the computer's setting, so there is nothing to save. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Urbanist Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-heading: "Urbanist Variable", system-ui, sans-serif;
+  --color-link: var(--link);
+  --color-primary-hover: var(--primary-hover);
+  --color-rail: var(--rail);
+  --color-lilac: var(--lilac);
+  --color-sky: var(--sky);
+  --color-butter: var(--butter);
+  --color-sage: var(--sage);
+  --color-on-tile: var(--on-tile);
+  --color-picked: var(--picked);
+  --color-picked-edge: var(--picked-edge);
+  --color-bar: var(--bar);
+  --color-progress: var(--progress);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Every colour in the app is set here. Change these to change the look. */
+:root {
+  color-scheme: light;
+  /* Soft pastel tiles. They stay the same in dark mode, with dark text on top. */
+  --lilac: #e2d5ea;
+  --sky: #c9d8e6;
+  --butter: #f5d274;
+  --sage: #dfe3d3;
+  --on-tile: #2f2f36;
+  /* Slightly stronger pastels for the thin shapes in the flow chart. */
+  --flow-lilac: #d3bfe2;
+  --flow-sky: #aecae2;
+  --flow-mint: #b5d3ac;
+  --flow-peach: #efbf98;
+  --flow-rose: #eeb1b8;
+  --flow-teal: #9fd3cd;
+  --flow-gray: #cfcfd5;
+  --rail: #36363c;
+  --picked: #fbf6e4;
+  --picked-edge: #f0dfa8;
+  /* Bars in charts and on cards, and the big progress bar. */
+  --bar: #bcaed0;
+  --progress: #7d9cb8;
+
+  --background: #f4f4f5;
+  --foreground: #2c2c32;
+  --card: #ffffff;
+  --card-foreground: #2c2c32;
+  --popover: #ffffff;
+  --popover-foreground: #2c2c32;
+  --primary: #45454e;
+  --primary-foreground: #ffffff;
+  --primary-hover: #575761;
+  --link: #2c2c32;
+  --secondary: #f0f0f3;
+  --secondary-foreground: #2c2c32;
+  --muted: #f0f0f3;
+  --muted-foreground: #5d5d64;
+  --accent: #e2d5ea;
+  --accent-foreground: #1f1f22;
+  --destructive: #a8321f;
+  --border: #ececf0;
+  --input: #b9b9c3;
+  --ring: #4a6fa5;
+  --radius: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --rail: #17171a;
+    --picked: #35312a;
+  --picked-edge: #5c5340;
+  --bar: #a99dbd;
+
+    --background: #1f1f23;
+    --foreground: #e6e6eb;
+    --card: #29292e;
+    --card-foreground: #e6e6eb;
+    --popover: #303036;
+    --popover-foreground: #e6e6eb;
+    --primary: #d9d6e2;
+    --primary-foreground: #2c2c32;
+    --primary-hover: #c6c2d2;
+    --link: #e6e6eb;
+    --secondary: #36363c;
+    --secondary-foreground: #e6e6eb;
+    --muted: #36363c;
+    --muted-foreground: #b4b4bc;
+    --destructive: #ffa899;
+    --border: #34343a;
+    --input: #666670;
+    --ring: #9dbbe0;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans font-medium;
+  }
+}
+
+@keyframes sort-in {
+  0%,
+  8% {
+    transform: translate(var(--from), -150px) rotate(var(--turn));
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  45%,
+  88% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+.sort-in {
+  animation: sort-in 5s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* All ten digits in a column. The counter slides it to the right one. */
+.digits {
+  transition: transform 200ms ease-out;
+}
+.digits::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  display: block;
+  white-space: pre;
+  line-height: 1em;
+  text-align: center;
+}
+
+/* A light that travels along the bar, so it never looks stuck. */
+.scan-shine {
+  position: relative;
+}
+.scan-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--butter) 90%, transparent), transparent);
+  animation: scan-shine 1.8s ease-in-out infinite;
+}
+
+@keyframes scan-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.loading-dots > span {
+  animation: loading-dot 1.2s infinite;
+}
+.loading-dots > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.loading-dots > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes loading-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.pop-in {
+  animation: pop-in 450ms cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* A softer checkbox than the browser's own. */
+.checkbox {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--input);
+  border-radius: 0.4rem;
+  transition: background-color 150ms, border-color 150ms;
+}
+.checkbox:checked,
+.checkbox:indeterminate {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.checkbox:disabled {
+  opacity: 0.4;
+}
+.checkbox::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--primary-foreground);
+  opacity: 0;
+  clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 97% 21%, 85% 11%, 38% 67%);
+}
+.checkbox:checked::before,
+.checkbox:indeterminate::before {
+  opacity: 1;
+}
+.checkbox:indeterminate::before {
+  clip-path: inset(42% 8%);
+}
+@media (forced-colors: active) {
+  .checkbox {
+    appearance: auto;
+  }
+}
+
+.flow-move {
+  transition:
+    d 900ms linear,
+    y 900ms linear,
+    height 900ms linear,
+    opacity 200ms;
+}
+
+.flow-mail {
+  offset-rotate: 0deg;
+  opacity: 0;
+  animation: flow-mail 1.5s cubic-bezier(0.45, 0, 0.55, 1) backwards;
+}
+
+@keyframes flow-mail {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+.flow-dot {
+  animation: flow-dot 500ms 900ms cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+}
+
+@keyframes flow-dot {
+  from {
+    transform: scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
