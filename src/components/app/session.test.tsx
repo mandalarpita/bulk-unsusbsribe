@@ -7,9 +7,25 @@ import { LeaveProvider } from "./leave-provider";
 import { PickProvider } from "./pick-provider";
 import { ScanProvider } from "./scan-provider";
 import { SessionProvider } from "./session-provider";
-import { Rail } from "./site-chrome";
+import { TopBar } from "./site-chrome";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const listeners = new Set<() => void>();
+  const push = (path: string) => {
+    window.history.pushState(null, "", path);
+    for (const listener of listeners) listener();
+  };
+  const router = { refresh: vi.fn(), push, replace: push };
+  const watch = (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
+  return {
+    useRouter: () => router,
+    usePathname: () => useSyncExternalStore(watch, () => window.location.pathname),
+  };
+});
 
 const ACCESS = { token: "secret-token", expiresInMs: 3_599_000, name: "Sam", picture: null };
 let access: () => Response;
@@ -46,7 +62,7 @@ function show(missing: "everything" | "secret" | null = null) {
       <ScanProvider>
         <LeaveProvider>
           <PickProvider>
-            <Rail />
+            <TopBar />
             <main>
               <Home />
             </main>
@@ -162,7 +178,7 @@ it("reads no emails until Start is pressed, then lists subscriptions", async () 
   await screen.findByRole("button", { name: "Start checking my mailbox" });
   expect(fetch).toHaveBeenCalledTimes(2); // access, and the account check
   await startScan();
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your mail flow"), {
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your pile of mail"), {
     timeout: 4000,
   });
   await userEvent.click(screen.getByRole("button", { name: "Choose senders" }));

@@ -6,10 +6,12 @@ import {
   ExternalLink as ExternalIcon,
   Hand,
   Heart,
+  Hourglass,
   LoaderCircle,
   MailMinus,
   MailWarning,
   RotateCcw,
+  Send,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -32,25 +34,42 @@ const STATUS = {
   failed: { text: "Failed", icon: CircleAlert, style: "text-destructive" },
 };
 
-/** Asked, waiting, then what happened. */
+/** Asked, waiting, then what happened: like tracking a parcel. */
 function Stages({ asked, stage }: { asked: number; stage: Stage }) {
   const waiting = stage.name === "waiting";
   const still = stage.name === "still";
   const steps = [
-    { label: `Asked ${formatDate(asked)}`, bar: "bg-sky" },
-    { label: "Waiting", bar: "bg-sky", current: waiting },
-    {
-      label: still ? "Still emailing" : "Stopped",
-      bar: waiting ? "bg-muted" : still ? "bg-(--flow-rose)" : "bg-(--flow-mint)",
-      current: !waiting,
-    },
+    { label: `Asked ${formatDate(asked)}`, icon: Send, done: true },
+    { label: "Waiting", icon: Hourglass, done: true, current: waiting },
+    { label: still ? "Still emailing" : "Stopped", icon: still ? MailWarning : Check, done: !waiting, current: !waiting },
   ];
   return (
     <div>
-      <ol className="grid grid-cols-3 gap-1.5 text-xs">
-        {steps.map(({ label, bar, current }, i) => (
-          <li key={i} aria-current={current ? "step" : undefined}>
-            <span aria-hidden className={cn("mb-1.5 block h-1.5 rounded-full", bar)} />
+      <ol className="relative grid grid-cols-3 text-center text-xs">
+        <span aria-hidden className="absolute top-4 right-1/6 left-1/6 h-0.5 bg-border" />
+        <span
+          aria-hidden
+          className={cn("absolute top-4 left-1/6 h-0.5 bg-current", waiting ? "w-1/3" : "w-2/3")}
+        />
+        {steps.map(({ label, icon: Icon, done, current }, i) => (
+          <li key={i} aria-current={current ? "step" : undefined} className="relative">
+            <span
+              aria-hidden
+              className={cn(
+                "mx-auto mb-1.5 grid size-8 place-items-center rounded-full",
+                !done
+                  ? "bg-muted text-muted-foreground"
+                  : !current
+                    ? "bg-card-foreground text-card"
+                    : waiting
+                      ? "bg-sun text-[#14204a]"
+                      : still
+                        ? "bg-post text-white"
+                        : "bg-keep text-white",
+              )}
+            >
+              <Icon className="size-4" />
+            </span>
             <span className={current ? "font-bold" : "text-muted-foreground"}>
               {label}
               {i === 2 && waiting && <span className="sr-only">, not known yet</span>}
@@ -75,7 +94,7 @@ function Stages({ asked, stage }: { asked: number; stage: Stage }) {
 function NewAddressFlag({ name, found: { item, list } }: { name: string; found: NewAddress }) {
   const { update, setView } = usePicks();
   return (
-    <div className="rounded-xl bg-butter p-3 text-on-tile">
+    <div className="rounded-md bg-sun p-3 text-[#14204a]">
       <p className="flex gap-2 text-sm font-semibold">
         <MailWarning aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span className="min-w-0">
@@ -86,8 +105,7 @@ function NewAddressFlag({ name, found: { item, list } }: { name: string; found: 
       <div className="mt-2.5 flex flex-wrap gap-2">
         {canLeave(list) && (
           <Button
-            size="tall"
-            variant="tile"
+            className="bg-white hover:bg-white/80"
             onClick={() => {
               update((picks) => ({ ...picks, selected: new Set([...picks.selected, list.id]) }));
               setView("review");
@@ -97,7 +115,7 @@ function NewAddressFlag({ name, found: { item, list } }: { name: string; found: 
             <span className="sr-only"> {list.address}</span>
           </Button>
         )}
-        <Button size="tall" variant="tile" onClick={() => update((picks) => setKept(picks, item, true))}>
+        <Button className="bg-white hover:bg-white/80" onClick={() => update((picks) => setKept(picks, item, true))}>
           <Heart aria-hidden /> Keep
           <span className="sr-only"> {list.address}</span>
         </Button>
@@ -125,11 +143,11 @@ export function JobCard({ job, stage, found }: { job: Job; stage?: Stage; found?
   const canRetry = open && method.kind === "one-click" && status !== "needs-you";
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl bg-card p-4">
+    <li className="flex flex-col gap-3 rounded-lg bg-card p-4 text-card-foreground">
       <div className="flex items-center gap-3">
         <SenderLogo name={sender.name} domain={logoDomain(sender.key)} />
         <div className="min-w-0 flex-1">
-          <p className="font-bold break-words">{sender.name}</p>
+          <p className="text-lg leading-tight font-extrabold break-words">{sender.name}</p>
           <p className="text-sm break-all text-muted-foreground">{list.address}</p>
         </div>
       </div>
@@ -147,7 +165,7 @@ export function JobCard({ job, stage, found }: { job: Job; stage?: Stage; found?
       {(link || canRetry) && (
         <div className="mt-auto flex flex-wrap gap-2">
           {canRetry && (
-            <Button size="tall" variant="secondary" onClick={() => retry([list.id], method)}>
+            <Button variant="secondary" onClick={() => retry([list.id], method)}>
               <RotateCcw aria-hidden /> {still ? "Ask again" : "Retry"}
               <span className="sr-only"> {sender.name}</span>
             </Button>
@@ -158,14 +176,14 @@ export function JobCard({ job, stage, found }: { job: Job; stage?: Stage; found?
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpened(true)}
-              className={buttonVariants({ variant: status === "needs-you" && !opened ? "default" : "outline", size: "tall" })}
+              className={buttonVariants({ variant: status === "needs-you" && !opened ? "default" : "secondary"})}
             >
               <ExternalIcon aria-hidden /> {byEmail ? "Write the email" : "Open their page"}
               <span className="sr-only"> for {sender.name} (opens in a new tab)</span>
             </a>
           )}
           {link && (opened || status === "needs-you") && (
-            <Button size="tall" variant={opened ? "default" : "outline"} onClick={() => markDone(list.id)}>
+            <Button variant={opened ? "default" : "secondary"} onClick={() => markDone(list.id)}>
               <Check aria-hidden /> I&rsquo;ve done it
               <span className="sr-only"> {sender.name}</span>
             </Button>
@@ -191,8 +209,8 @@ export function JobGroup({
   return (
     <section className="mb-7">
       <div className="flex min-h-11 flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold">
-          {title} <span className="font-medium text-muted-foreground">({jobs.length})</span>
+        <h2 className="display text-3xl">
+          {title} <span className="tabular-nums">({jobs.length})</span>
         </h2>
         {action}
       </div>

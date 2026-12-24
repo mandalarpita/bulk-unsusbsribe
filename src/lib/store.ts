@@ -23,7 +23,7 @@ export interface Facts {
   unfinished: (Unfinished & { stopped: boolean }) | undefined;
   /** The stretch of time with every email checked, which shows who stopped. */
   covered: Covered & { tops: Tops };
-  /** What was picked, and the page that was open. */
+  /** What was picked. */
   choices: Choices;
 }
 
@@ -38,7 +38,6 @@ export interface Unfinished {
 export interface Choices {
   selected: string[];
   kept: string[];
-  view: string;
 }
 
 let opening: Promise<IDBDatabase | null> | null = null;

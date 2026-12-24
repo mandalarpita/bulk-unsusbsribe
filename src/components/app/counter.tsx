@@ -46,7 +46,7 @@ export function Counter({ value, className }: { value: number; className?: strin
           const place = text.length - i;
           if (character === ",") return <span key={place}>,</span>;
           return (
-            <span key={place} className="inline-flex h-[1em] w-[0.58em] justify-center [clip-path:inset(0)]">
+            <span key={place} className="inline-flex h-[1em] w-[0.47em] justify-center [clip-path:inset(0)]">
               <span className="digits" style={{ transform: `translateY(-${character}em)` }} />
             </span>
           );

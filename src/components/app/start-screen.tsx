@@ -1,14 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Hero } from "./hero";
 import { usePicks } from "./pick-provider";
 import { ScanProblemAlert } from "./scan-problem";
 import { useScan } from "./scan-provider";
-import { AccountMenu } from "./site-chrome";
-import { SortingArt } from "./sorting-art";
 
 export function StartScreen() {
   const { scan, start } = useScan();
@@ -16,47 +15,39 @@ export function StartScreen() {
   const [includePersonal, setIncludePersonal] = useState(scan.includePersonal);
 
   return (
-    <>
-      <div className="flex justify-end">
-        <AccountMenu />
+    <Hero title="Find out who fills your inbox">
+      <ScanProblemAlert className="mt-6 max-w-md" />
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Button
+          size="big"
+          onClick={() => {
+            setView("scan");
+            start({ includePersonal });
+          }}
+        >
+          <Search aria-hidden /> Start checking my mailbox
+        </Button>
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 font-semibold">
+          <input
+            type="checkbox"
+            checked={includePersonal}
+            onChange={(event) => setIncludePersonal(event.target.checked)}
+            className="checkbox size-6 shrink-0"
+          />
+          Also check my main inbox
+        </label>
       </div>
-      <div className="m-auto grid w-full max-w-5xl items-center gap-8 py-6 md:grid-cols-2">
-        <div>
-          <h1 tabIndex={-1} className="text-4xl leading-tight font-semibold text-balance outline-none sm:text-5xl">
-            Find your subscriptions
-          </h1>
-          <ScanProblemAlert className="mt-5" />
-          <label className="mt-6 flex min-h-11 w-fit cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              checked={includePersonal}
-              onChange={(event) => setIncludePersonal(event.target.checked)}
-              className="checkbox size-5 shrink-0"
-            />
-            Also check my main inbox
-          </label>
-          <Button
-            size="tall"
-            className="mt-4 h-13 px-7 text-lg"
-            onClick={() => {
-              setView("scan");
-              start({ includePersonal });
-            }}
-          >
-            <Search aria-hidden /> Start checking my mailbox
-          </Button>
-          <details className="mt-6 max-w-md text-muted-foreground">
-            <summary className="min-h-11 w-fit cursor-pointer py-2.5 font-semibold text-foreground">Learn more</summary>
-            <ul className="list-disc space-y-1.5 pl-5">
-              <li>Checks your newest 1,000 emails in about 4 minutes. You can check more after that.</li>
-              <li>Looks at the Promotions, Updates, Forums and Social tabs.</li>
-              <li>Checking the main inbox also looks at who you write to, so those senders are kept.</li>
-              <li>Reads senders, subjects and dates, never the text of an email.</li>
-            </ul>
-          </details>
-        </div>
-        <SortingArt className="w-full max-md:order-first max-md:mx-auto max-md:max-w-72" />
-      </div>
-    </>
+      <details className="group mt-4 max-w-md">
+        <summary className="flex min-h-11 w-fit list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
+          <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180" /> Learn more
+        </summary>
+        <ul className="pointer-events-auto mt-1 list-disc space-y-1.5 bg-card py-4 pr-5 pl-9 text-card-foreground">
+          <li>Checks your newest 1,000 emails in about 4 minutes. You can check more after that.</li>
+          <li>Looks at the Promotions, Updates, Forums and Social tabs.</li>
+          <li>Checking the main inbox also looks at who you write to, so those senders are kept.</li>
+          <li>Reads senders, subjects and dates, never the text of an email.</li>
+        </ul>
+      </details>
+    </Hero>
   );
 }

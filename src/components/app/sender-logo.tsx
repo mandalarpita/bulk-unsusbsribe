@@ -6,17 +6,6 @@ import type { Category } from "@/lib/rules";
 import { initials } from "@/lib/senders";
 import { cn } from "@/lib/utils";
 
-const TINTS: Record<Category, string> = {
-  social: "bg-lilac",
-  work: "bg-sky",
-  shopping: "bg-butter",
-  news: "bg-sage",
-  finance: "bg-sky",
-  travel: "bg-lilac",
-  bills: "bg-butter",
-  other: "bg-sage",
-};
-
 /** The sender's own logo, or their initials. `domain` is null when none should be fetched. */
 export function SenderLogo({
   name,
@@ -35,22 +24,24 @@ export function SenderLogo({
     <span
       aria-hidden
       className={cn(
-        "grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl text-sm font-bold text-on-tile",
-        show ? "bg-white" : TINTS[category],
+        "grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg text-sm font-extrabold text-ink",
         className,
       )}
+      style={{ background: show ? "#fff" : `var(--${category})` }}
     >
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element -- already a small icon from this app's own route
         <img
           src={`/api/logo?domain=${encodeURIComponent(domain)}`}
           alt=""
+          draggable={false}
           loading="lazy"
           className="size-full object-contain"
           onError={() => setFailed(domain)}
         />
       ) : (
-        initials(name)
+        // Drawn, not text: next to the full name it would only be noise.
+        <span data-initials={initials(name)} className="before:content-[attr(data-initials)]" />
       )}
     </span>
   );

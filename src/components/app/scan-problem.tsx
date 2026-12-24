@@ -16,9 +16,9 @@ export function ScanProblemAlert({ className }: { className?: string }) {
   const { problem } = useScan().scan;
   if (!problem || problem === "signed-out") return null;
   return (
-    <Alert variant="destructive" className={`rounded-2xl px-4 py-3 ${className ?? ""}`}>
+    <Alert variant="destructive" className={className}>
       <AlertTitle>{PROBLEMS[problem].title}</AlertTitle>
-      <AlertDescription className="text-foreground!">{PROBLEMS[problem].body}</AlertDescription>
+      <AlertDescription>{PROBLEMS[problem].body}</AlertDescription>
     </Alert>
   );
 }

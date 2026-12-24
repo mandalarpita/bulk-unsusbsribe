@@ -4,6 +4,8 @@ import { expectAccessible } from "./accessible";
 import { connect, disconnect, fakeGoogle } from "./fake-google";
 
 const heading = "heading";
+/** The title of the list says what was found. */
+const LIST = /^\d+ senders?, \d+ emails?$/;
 
 test("connect, scan and disconnect by keyboard, leaving nothing behind", async ({ page, context }) => {
   const errors: string[] = [];
@@ -27,21 +29,26 @@ test("connect, scan and disconnect by keyboard, leaving nothing behind", async (
   await start.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole(heading, { level: 1, name: "Checking your mailbox" })).toBeFocused();
+  await expect(page).toHaveURL("/scan");
   await expectAccessible(page);
-  await expect(page.getByRole(heading, { level: 1, name: "Your mail flow" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole(heading, { level: 1, name: "Your pile of mail" })).toBeVisible({ timeout: 20_000 });
   await expectAccessible(page);
   await page.getByRole("button", { name: "Choose senders" }).click();
-  await expect(page.getByRole(heading, { level: 1, name: "Subscriptions" })).toBeFocused();
-  // The flow can always be opened again.
-  await page.getByRole("link", { name: "Mail flow" }).click();
-  await expect(page.getByRole(heading, { level: 1, name: "Your mail flow" })).toBeFocused();
-  await expect(page.getByRole(heading, { name: "What\u2019s in Other" })).toBeVisible();
+  await expect(page.getByRole(heading, { level: 1, name: LIST })).toBeFocused();
+  // The pile can always be opened again.
+  await page.getByRole("link", { name: "Scan" }).click();
+  await expect(page.getByRole(heading, { level: 1, name: "Your pile of mail" })).toBeFocused();
+  await expect(page.getByRole(heading, { name: "Top senders" })).toBeVisible();
   await page.getByRole("link", { name: "Subscriptions" }).click();
   await expect(page.getByText("24 of 24 emails checked")).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole(heading, { level: 1, name: "Privacy" })).toBeVisible();
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "FAQ" }).click();
+  await expect(page).toHaveURL("/privacy#faq");
+  await expect(page.getByRole(heading, { name: "FAQ" })).toBeInViewport();
+  await expect(page.getByText("Its permission can’t open the text or attachments.")).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("link", { name: "Subscriptions" }).click();
   await expect(page.getByText("24 of 24 emails checked")).toBeVisible();
@@ -83,7 +90,7 @@ test("a reload keeps the connection and the results", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByText("24 of 24 emails checked")).toBeVisible();
-  await expect(page.getByRole(heading, { level: 1, name: "Your mail flow" })).toBeVisible(); // the same page
+  await expect(page.getByRole(heading, { level: 1, name: "Your pile of mail" })).toBeVisible(); // the same page
   expect(fake.read.length).toBe(read);
 
   // Choices last too.
@@ -167,7 +174,7 @@ test("choose while the scan runs, and nothing moves until asked", async ({ page 
   await page.getByRole("button", { name: "Start checking my mailbox" }).click();
   await expect(page.getByRole(heading, { name: "Top senders so far" })).toBeVisible();
   await page.getByRole("button", { name: "Choose senders" }).click();
-  await expect(page.getByRole(heading, { level: 1, name: "Subscriptions" })).toBeFocused();
+  await expect(page.getByRole(heading, { level: 1, name: LIST })).toBeFocused();
 
   const names = () => page.getByRole("list").getByRole("checkbox").evaluateAll((all) => all.map((box) => box.ariaLabel));
   const before = await names();

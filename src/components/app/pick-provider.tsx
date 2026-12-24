@@ -1,12 +1,25 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { NO_PICKS, type Picks } from "@/lib/picks";
 import { saveFacts, type Choices } from "@/lib/store";
 import { useScan } from "./scan-provider";
 
-export type PickView = "list" | "scan" | "one-at-a-time" | "review" | "done" | "left";
+/** Each screen has its own address, so the browser's Back and Forward work. */
+export const PATHS = {
+  list: "/",
+  scan: "/scan",
+  "one-at-a-time": "/one-at-a-time",
+  review: "/review",
+  done: "/sent",
+  left: "/unsubscribed",
+} as const;
+export type PickView = keyof typeof PATHS;
+
+const viewAt = (path: string): PickView =>
+  (Object.keys(PATHS) as PickView[]).find((view) => PATHS[view] === path) ?? "list";
 
 interface PickState {
   run: number;
@@ -15,14 +28,14 @@ interface PickState {
   /** The user changed something since. */
   changed?: boolean;
   picks: Picks;
-  view: PickView;
 }
 
 interface PickContext {
   picks: Picks;
   view: PickView;
   update: (change: (picks: Picks) => Picks) => void;
-  setView: (view: PickView) => void;
+  /** `replace` leaves the current screen out of the browser's history. */
+  setView: (view: PickView, options?: { replace?: boolean }) => void;
 }
 
 const Context = createContext<PickContext | null>(null);
@@ -33,16 +46,12 @@ export function usePicks(): PickContext {
   return value;
 }
 
-/** Pages that make sense to come back to. The others belong to one moment. */
-const LASTING: string[] = ["list", "scan", "left"] satisfies PickView[];
-
 function restore(run: number, saved: Choices | null): PickState {
-  if (!saved) return { run, saved, picks: NO_PICKS, view: "list" };
+  if (!saved) return { run, saved, picks: NO_PICKS };
   return {
     run,
     saved,
     picks: { selected: new Set(saved.selected), kept: new Set(saved.kept) },
-    view: LASTING.includes(saved.view) ? (saved.view as PickView) : "list",
   };
 }
 
@@ -55,8 +64,8 @@ export function PickProvider({ children }: { children: ReactNode }) {
   const { changed } = stored;
   useEffect(() => {
     if (!changed || status === "loading") return;
-    const { picks, view } = stored;
-    void saveFacts({ choices: { selected: [...picks.selected], kept: [...picks.kept], view } });
+    const { picks } = stored;
+    void saveFacts({ choices: { selected: [...picks.selected], kept: [...picks.kept] } });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a choice changes, not on every scan update
   }, [stored]);
 
@@ -64,9 +73,14 @@ export function PickProvider({ children }: { children: ReactNode }) {
     (change: (picks: Picks) => Picks) => setStored((s) => ({ ...s, changed: true, picks: change(s.picks) })),
     [],
   );
-  const setView = useCallback((view: PickView) => setStored((s) => ({ ...s, changed: true, view })), []);
+  const router = useRouter();
+  const view = viewAt(usePathname());
+  const setView = useCallback<PickContext["setView"]>(
+    (view, { replace = false } = {}) => (replace ? router.replace(PATHS[view]) : router.push(PATHS[view])),
+    [router],
+  );
 
-  const { picks, view } = stored;
+  const { picks } = stored;
   const value = useMemo(() => ({ picks, view, update, setView }), [picks, view, update, setView]);
   return <Context value={value}>{children}</Context>;
 }

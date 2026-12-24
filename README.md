@@ -38,6 +38,16 @@ Your latest emails in the Promotions, Updates, Forums and Social tabs, not your 
 doesn't share its own "Manage subscriptions" list with apps, so this one is built from the unsubscribe
 details senders include. You can choose to add your main inbox and sent mail.
 
+### What can I do with the stamps?
+
+Every sender is a stamp, and the number on it is how many emails they sent. There are three ways to choose:
+
+- **Stamps:** click one to postmark it, or select all. The three that send the most are printed largest.
+- **Pile:** the same senders as a heap, sized by how much they send. Drag or throw them into Leave or Keep.
+- **One at a time:** drag each envelope left to leave or right to keep, or press L, K and U to undo.
+
+Sounds are off until you turn them on at the top. If your computer is set to reduce motion, nothing falls or flies.
+
 ### How does it choose suggestions?
 
 Simple rules, no AI: at least 3 emails, 70% or more unread, and few signs of interest. It tries never to

@@ -5,7 +5,7 @@ import { LeaveProvider } from "@/components/app/leave-provider";
 import { PickProvider } from "@/components/app/pick-provider";
 import { ScanProvider } from "@/components/app/scan-provider";
 import { SessionProvider } from "@/components/app/session-provider";
-import { Rail } from "@/components/app/site-chrome";
+import { TopBar } from "@/components/app/site-chrome";
 import { parseClientId, parseClientSecret } from "@/lib/google/client-id";
 import "./globals.css";
 
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#2b2b2e" },
-    { media: "(prefers-color-scheme: dark)", color: "#101012" },
+    { media: "(prefers-color-scheme: light)", color: "#1b41b4" },
+    { media: "(prefers-color-scheme: dark)", color: "#091130" },
   ],
 };
 
@@ -29,10 +29,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="flex min-h-full bg-rail max-md:flex-col">
+      <body className="flex min-h-full flex-col">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-2 focus:shadow"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-card-foreground"
         >
           Skip to content
         </a>
@@ -40,12 +40,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ScanProvider>
             <LeaveProvider>
               <PickProvider>
-                <Rail />
-                <main
-                  id="main"
-                  tabIndex={-1}
-                  className="flex min-w-0 flex-1 flex-col rounded-t-3xl bg-background px-4 py-5 outline-none sm:px-7 md:rounded-l-3xl md:rounded-tr-none"
-                >
+                <TopBar />
+                <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-4 pt-6 pb-6 outline-none sm:px-7">
                   {children}
                 </main>
               </PickProvider>

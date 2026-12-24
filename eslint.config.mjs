@@ -25,8 +25,8 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-globals": ["error", "localStorage", "sessionStorage"] },
   },
   {
-    // Running totals (numbers only), and whether to show a notification.
-    files: ["src/lib/totals.ts", "src/lib/totals.test.ts", "src/lib/notify.ts"],
+    // Running totals (numbers only), and whether to show notifications and play sounds.
+    files: ["src/lib/totals.ts", "src/lib/totals.test.ts", "src/lib/notify.ts", "src/lib/sound.ts"],
     rules: { "no-restricted-properties": "off" },
   },
   // Override default ignores of eslint-config-next.

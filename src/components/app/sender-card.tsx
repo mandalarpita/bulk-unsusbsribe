@@ -1,13 +1,16 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
+import { Heart, ReceiptText } from "lucide-react";
+import { memo, useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { selectionOf, setSelected, type Picks } from "@/lib/picks";
 import { CATEGORY_LABELS } from "@/lib/rules";
-import { isFullyLeft, leavable, type Subscription } from "@/lib/subscriptions";
+import { play } from "@/lib/sound";
+import { isFullyLeft, leavable, weeklyCounts, type Subscription } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
 import { logoDomain, SenderLogo } from "./sender-logo";
+import { artOf, Postmark } from "./stamp";
 import { number, verdict } from "./subscription-details";
 
 export function Checkbox({
@@ -25,75 +28,147 @@ export function Checkbox({
       ref={input}
       type="checkbox"
       checked={checked}
-      className={cn("checkbox size-5 shrink-0", className)}
+      className={cn("checkbox size-6 shrink-0", className)}
       {...props}
     />
   );
 }
 
+const MAX_TILT = 9;
+
+function tilt(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== "mouse") return;
+  const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+  const { style } = event.currentTarget;
+  style.setProperty("--tilt-y", `${(((event.clientX - left) / width - 0.5) * MAX_TILT * 2).toFixed(1)}deg`);
+  style.setProperty("--tilt-x", `${((0.5 - (event.clientY - top) / height) * MAX_TILT).toFixed(1)}deg`);
+}
+
+/** The last 12 weeks, printed on the biggest stamps. */
+function Weeks({ item }: { item: Subscription }) {
+  const weeks = weeklyCounts(item.emails);
+  const most = Math.max(...weeks, 1);
+  return (
+    <span aria-hidden className="absolute max-sm:hidden right-28 bottom-0 left-3 flex h-[42%] items-end gap-1">
+      {weeks.map((count, i) => (
+        <span key={i} className="flex-1 bg-ink" style={{ height: `${(count / most) * 100}%` }} />
+      ))}
+    </span>
+  );
+}
+
+/** One sender, as a postage stamp. What it costs you is printed in the corner. */
 export const SenderCard = memo(function SenderCard({
   item,
   picks,
   update,
   open,
   onOpen,
+  big,
+  order,
 }: {
   item: Subscription;
   picks: Picks;
   update: (change: (picks: Picks) => Picks) => void;
   open: boolean;
   onOpen: (key: string) => void;
+  big: boolean;
+  /** Its place in the list, so "Select all" stamps them one after another. */
+  order: number;
 }) {
   const selection = selectionOf(picks, item);
   const canLeave = leavable(item).length > 0;
-  const status = isFullyLeft(item) ? "Unsubscribed" : picks.kept.has(item.key) ? "Keeping" : verdict(item);
+  const kept = picks.kept.has(item.key);
+  const status = isFullyLeft(item) ? "Unsubscribed" : kept ? "Keeping" : verdict(item);
+  const mark = cn("right-0 bottom-0 w-32 max-w-[76%]", big && "sm:right-[14%] sm:bottom-[30%] sm:w-60");
+  const wait: CSSProperties = { animationDelay: `${Math.min(order, 40) * 22}ms` };
 
   return (
-    <li
-      className={cn(
-        "flex flex-col rounded-2xl border bg-card",
-        selection !== "none" ? "border-picked-edge bg-picked" : open ? "border-border" : "border-transparent",
-      )}
-    >
-      {/* A label, so a click anywhere on it selects the sender. */}
-      <label className={cn("flex flex-1 flex-col gap-3 px-4 pt-3.5", canLeave && "cursor-pointer")}>
-        <span className="flex items-center gap-3">
-          <SenderLogo name={item.name} domain={logoDomain(item.key, item.spam)} category={item.category} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-base font-bold" title={item.name}>
+    <li className={cn("flex", big && "sm:col-span-2 sm:row-span-2")}>
+      <div
+        className={cn("stamp tilt flex min-w-0 flex-1 flex-col p-[11px]", open && "-translate-y-1")}
+        onPointerMove={tilt}
+      >
+        {/* A label, so a click anywhere on it selects the sender. */}
+        <label className={cn("flex flex-1 flex-col", canLeave && "cursor-pointer")}>
+          <span className={cn("relative block min-h-28 flex-1 overflow-hidden", artOf(item.category))}>
+            {big && <Weeks item={item} />}
+            <span className="absolute top-2 left-2.5 flex items-baseline gap-1">
+              <span className={cn("display tabular-nums", "text-[2.7rem]", big && "sm:text-8xl")}>
+                {number(item.emails.length)}
+              </span>
+              <span className="text-sm font-bold">{item.emails.length === 1 ? "email" : "emails"}</span>
+            </span>
+            <SenderLogo
+              name={item.name}
+              domain={logoDomain(item.key, item.spam)}
+              category={item.category}
+              className={cn(
+                "absolute bottom-2.5 left-3 size-11 shadow-[0_0_0_3px_#fff]",
+                big && "sm:right-4 sm:bottom-4 sm:left-auto sm:size-20 sm:text-2xl",
+              )}
+            />
+            <Checkbox
+              aria-label={`Select ${item.name}`}
+              checked={selection === "all"}
+              partly={selection === "some"}
+              disabled={!canLeave}
+              className="absolute top-2.5 right-2.5"
+              onChange={() => {
+                play(selection === "all" ? "lift" : "stamp");
+                update((p) => setSelected(p, [item], selectionOf(p, item) !== "all"));
+              }}
+            />
+            {selection !== "none" && (
+              <Postmark
+                word={selection === "all" ? "LEAVING" : "PARTLY"}
+                className={cn("thump absolute", mark)}
+                style={wait}
+              />
+            )}
+            {selection === "none" && kept && (
+              <Postmark
+                word="KEEP"
+                tone="keep"
+                className={cn("thump absolute", mark)}
+              />
+            )}
+          </span>
+          <span className="flex items-baseline justify-between gap-2 px-0.5 pt-2">
+            <span className={cn("truncate font-extrabold", big && "sm:text-xl")} title={item.name}>
               {item.name}
             </span>
-            <span className="block text-sm text-muted-foreground">{CATEGORY_LABELS[item.category]}</span>
           </span>
-          <Checkbox
-            aria-label={`Select ${item.name}`}
-            checked={selection === "all"}
-            partly={selection === "some"}
-            disabled={!canLeave}
-            onChange={() => update((p) => setSelected(p, [item], selectionOf(p, item) !== "all"))}
-          />
-        </span>
-        <span className="flex items-baseline gap-1.5 tabular-nums">
-          <span className="text-2xl leading-none font-semibold">{number(item.emails.length)}</span>
-          <span className="text-muted-foreground">{item.emails.length === 1 ? "email" : "emails"}</span>
-          <span className="ml-auto">{item.unreadPercent}% unread</span>
-        </span>
-        <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-muted">
-          <span className="block h-full rounded-full bg-bar" style={{ width: `${item.unreadPercent}%` }} />
-        </span>
-      </label>
-      <div className="flex items-center gap-2 pr-1.5 pl-4 text-sm">
-        <span className={cn("min-w-0 flex-1 truncate", item.spam && "text-destructive")} title={status}>
-          {status}
-        </span>
-        <Button
-          variant="ghost"
-          className="h-11 px-3 text-sm"
-          aria-pressed={open}
-          onClick={() => onOpen(item.key)}
-        >
-          Details<span className="sr-only"> for {item.name}</span>
-        </Button>
+          <span className="flex justify-between gap-2 px-0.5 text-sm tabular-nums">
+            <span className="truncate">{CATEGORY_LABELS[item.category]}</span>
+            <span className="shrink-0">{item.unreadPercent}% unread</span>
+          </span>
+        </label>
+        <div className="-mb-1.5 flex items-center pl-0.5 text-sm">
+          <span
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-1 font-semibold",
+              item.spam && "text-[#b92614]",
+              !item.spam && (kept || item.keepReason) && "text-[#08643f]",
+            )}
+            title={status}
+          >
+            {(kept || item.keepReason) && <Heart aria-hidden className="size-3.5 shrink-0 fill-current" />}
+            <span className="truncate">{status}</span>
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-2"
+            aria-pressed={open}
+            title="Details"
+            data-details={item.key}
+            onClick={() => onOpen(item.key)}
+          >
+            <ReceiptText aria-hidden />
+            <span className="sr-only">Details for {item.name}</span>
+          </Button>
+        </div>
       </div>
     </li>
   );

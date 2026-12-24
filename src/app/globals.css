@@ -1,166 +1,325 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/urbanist";
+@import "@fontsource-variable/archivo/standard.css";
 
 /* Dark mode follows the computer's setting, so there is nothing to save. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "Urbanist Variable", system-ui, sans-serif;
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --font-heading: "Urbanist Variable", system-ui, sans-serif;
-  --color-link: var(--link);
-  --color-primary-hover: var(--primary-hover);
-  --color-rail: var(--rail);
-  --color-lilac: var(--lilac);
-  --color-sky: var(--sky);
-  --color-butter: var(--butter);
-  --color-sage: var(--sage);
-  --color-on-tile: var(--on-tile);
-  --color-picked: var(--picked);
-  --color-picked-edge: var(--picked-edge);
-  --color-bar: var(--bar);
-  --color-progress: var(--progress);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
+  --color-table: var(--table);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-sun: var(--sun);
+  --color-post: var(--post);
+  --color-keep: var(--keep);
+  --color-background: var(--table);
+  --color-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 /* Every colour in the app is set here. Change these to change the look. */
 :root {
   color-scheme: light;
-  /* Soft pastel tiles. They stay the same in dark mode, with dark text on top. */
-  --lilac: #e2d5ea;
-  --sky: #c9d8e6;
-  --butter: #f5d274;
-  --sage: #dfe3d3;
-  --on-tile: #2f2f36;
-  /* Slightly stronger pastels for the thin shapes in the flow chart. */
-  --flow-lilac: #d3bfe2;
-  --flow-sky: #aecae2;
-  --flow-mint: #b5d3ac;
-  --flow-peach: #efbf98;
-  --flow-rose: #eeb1b8;
-  --flow-teal: #9fd3cd;
-  --flow-gray: #cfcfd5;
-  --rail: #36363c;
-  --picked: #fbf6e4;
-  --picked-edge: #f0dfa8;
-  /* Bars in charts and on cards, and the big progress bar. */
-  --bar: #bcaed0;
-  --progress: #7d9cb8;
+  /* The table everything lies on, and the sunken areas in it. */
+  --table: #2350d4;
+  --well: #1b41b4;
+  /* Stamps and envelopes. They stay paper-coloured in dark mode. */
+  --paper: #ffffff;
+  --ink: #14204a;
+  /* Main buttons, leaving, and keeping. */
+  --sun: #ffd02e;
+  --post: #d4311d;
+  --keep: #0b7a53;
+  /* One per kind of sender. */
+  --shopping: #ff93b4;
+  --social: #b9a2ff;
+  --finance: #66d3a8;
+  --travel: #74c8ff;
+  --work: #ffb466;
+  --news: #f5df6b;
+  --bills: #63d8d5;
+  --other: #c6d0e8;
 
-  --background: #f4f4f5;
-  --foreground: #2c2c32;
   --card: #ffffff;
-  --card-foreground: #2c2c32;
-  --popover: #ffffff;
-  --popover-foreground: #2c2c32;
-  --primary: #45454e;
-  --primary-foreground: #ffffff;
-  --primary-hover: #575761;
-  --link: #2c2c32;
-  --secondary: #f0f0f3;
-  --secondary-foreground: #2c2c32;
-  --muted: #f0f0f3;
-  --muted-foreground: #5d5d64;
-  --accent: #e2d5ea;
-  --accent-foreground: #1f1f22;
-  --destructive: #a8321f;
-  --border: #ececf0;
-  --input: #b9b9c3;
-  --ring: #4a6fa5;
-  --radius: 0.75rem;
+  --card-foreground: #14204a;
+  --muted: #edf1fb;
+  --muted-foreground: #4d587d;
+  --destructive: #b92614;
+  --border: #dbe2f3;
+  --input: #8a97bd;
+  --ring: #ffd02e;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --rail: #17171a;
-    --picked: #35312a;
-  --picked-edge: #5c5340;
-  --bar: #a99dbd;
-
-    --background: #1f1f23;
-    --foreground: #e6e6eb;
-    --card: #29292e;
-    --card-foreground: #e6e6eb;
-    --popover: #303036;
-    --popover-foreground: #e6e6eb;
-    --primary: #d9d6e2;
-    --primary-foreground: #2c2c32;
-    --primary-hover: #c6c2d2;
-    --link: #e6e6eb;
-    --secondary: #36363c;
-    --secondary-foreground: #e6e6eb;
-    --muted: #36363c;
-    --muted-foreground: #b4b4bc;
-    --destructive: #ffa899;
-    --border: #34343a;
-    --input: #666670;
-    --ring: #9dbbe0;
+    --table: #0d1842;
+    --well: #091130;
+    --paper: #e8edfb;
+    --card: #1a2759;
+    --card-foreground: #eef2ff;
+    --muted: #263571;
+    --muted-foreground: #b6c1e6;
+    --destructive: #ffa797;
+    --border: #33427d;
+    --input: #7685bd;
   }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border;
   }
   html {
-    @apply font-sans font-medium;
+    @apply bg-table font-sans;
+  }
+  body {
+    @apply bg-table text-white;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Yellow can't be seen on white paper, so the ring is dark there. */
+  :is(.bg-card, .stamp, .bg-popover) :focus-visible {
+    outline-color: light-dark(#2350d4, #ffd02e);
+  }
+  .stamp :focus-visible {
+    outline-color: #2350d4;
+  }
+  button,
+  summary {
+    cursor: pointer;
   }
 }
 
-@keyframes sort-in {
-  0%,
-  8% {
-    transform: translate(var(--from), -150px) rotate(var(--turn));
+/* The tall, heavy lettering used for headings and numbers. */
+@utility display {
+  font-stretch: 62%;
+  font-weight: 850;
+  line-height: 0.92;
+  letter-spacing: -0.005em;
+  word-spacing: 0.07em;
+}
+
+/* ---------- Stamps ---------- */
+
+.stamp {
+  --tooth: 10px;
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  filter: drop-shadow(0 2px 1px rgb(6 14 48 / 0.28));
+}
+.stamp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--paper);
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - var(--tooth)) calc(100% - var(--tooth)) no-repeat,
+    radial-gradient(farthest-side, #000 96%, #0000) 0 0 / var(--tooth) var(--tooth) round;
+}
+
+/* White paper on a white panel needs an outline. */
+.bg-card .stamp {
+  filter: drop-shadow(0 0 1px rgb(6 14 48 / 0.55));
+}
+
+/* Follows the pointer. The angles are set in sender-card.tsx. */
+.tilt {
+  transition:
+    transform 180ms ease-out,
+    filter 180ms;
+}
+@media (hover: hover) {
+  .tilt:hover {
+    z-index: 5;
+    transform: perspective(700px) translateY(-4px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    filter: drop-shadow(0 12px 10px rgb(6 14 48 / 0.35));
+  }
+}
+
+.art {
+  --line: rgb(255 255 255 / 0.36);
+  background-color: var(--other);
+}
+.art-shopping {
+  background: repeating-conic-gradient(from 0deg at 62% 120%, var(--line) 0 6deg, #0000 0 12deg) var(--shopping);
+}
+.art-social {
+  background: repeating-radial-gradient(circle at 78% 42%, var(--line) 0 5px, #0000 6px 15px) var(--social);
+}
+.art-finance {
+  background: repeating-linear-gradient(90deg, var(--line) 0 2px, #0000 2px 8px) var(--finance);
+}
+.art-travel {
+  background: repeating-linear-gradient(-32deg, var(--line) 0 11px, #0000 11px 27px) var(--travel);
+}
+.art-news {
+  background: repeating-linear-gradient(var(--line) 0 3px, #0000 3px 9px) var(--news);
+}
+.art-work {
+  background:
+    linear-gradient(var(--line) 2px, #0000 2px) 0 0 / 15px 15px,
+    linear-gradient(90deg, var(--line) 2px, #0000 2px) 0 0 / 15px 15px var(--work);
+}
+.art-bills {
+  background: repeating-linear-gradient(45deg, var(--line) 0 3px, #0000 3px 11px) var(--bills);
+}
+.art-other {
+  background: radial-gradient(circle, var(--line) 3px, #0000 3.5px) 0 0 / 13px 13px var(--other);
+}
+
+/* The red, white and blue edge of an airmail envelope. */
+.airmail {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--post) 0 14px,
+    var(--paper) 14px 24px,
+    #2350d4 24px 38px,
+    var(--paper) 38px 48px
+  );
+}
+.airmail-moving {
+  background-size: 67.88px 100%;
+  animation: airmail 1.1s linear infinite;
+}
+@keyframes airmail {
+  to {
+    background-position-x: 67.88px;
+  }
+}
+
+/* A postmark coming down hard. */
+.thump {
+  animation: thump 300ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes thump {
+  0% {
     opacity: 0;
+    transform: scale(2.1) rotate(9deg);
   }
-  22% {
+  55% {
     opacity: 1;
-  }
-  45%,
-  88% {
-    transform: none;
-    opacity: 1;
+    transform: scale(0.94);
   }
   100% {
     transform: none;
-    opacity: 0;
   }
 }
 
-.sort-in {
-  animation: sort-in 5s cubic-bezier(0.3, 0, 0.3, 1) infinite;
-  transform-box: fill-box;
-  transform-origin: center;
+.drop-in {
+  animation: drop-in 380ms cubic-bezier(0.25, 1.4, 0.5, 1) backwards;
 }
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-14deg);
+  }
+}
+
+.slide-in {
+  animation: slide-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(105%);
+  }
+}
+@media (width < 40rem) {
+  .slide-in {
+    animation-name: slide-up;
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* What you just saved yourself, floating up from the postbox. */
+.float-up {
+  animation: float-up 1.3s ease-out forwards;
+}
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: none;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+
+/* ---------- One at a time ---------- */
+
+.fly {
+  animation: fly 420ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+}
+@keyframes fly {
+  from {
+    transform: translateX(var(--from, 0)) rotate(var(--turn, 0deg));
+  }
+  to {
+    transform: translate(var(--to), 60px) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+.next-card {
+  animation: next-card 260ms ease-out;
+}
+@keyframes next-card {
+  from {
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
+/* ---------- Everything posted ---------- */
+
+.burst > * {
+  position: absolute;
+  animation: burst 1.9s cubic-bezier(0.15, 0.7, 0.4, 1) var(--wait) both;
+}
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+}
+
+/* ---------- Small parts ---------- */
 
 /* All ten digits in a column. The counter slides it to the right one. */
 .digits {
@@ -174,27 +333,6 @@
   text-align: center;
 }
 
-/* A light that travels along the bar, so it never looks stuck. */
-.scan-shine {
-  position: relative;
-}
-.scan-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--butter) 90%, transparent), transparent);
-  animation: scan-shine 1.8s ease-in-out infinite;
-}
-
-@keyframes scan-shine {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
 .loading-dots > span {
   animation: loading-dot 1.2s infinite;
 }
@@ -204,7 +342,6 @@
 .loading-dots > span:nth-child(3) {
   animation-delay: 0.4s;
 }
-
 @keyframes loading-dot {
   0%,
   60%,
@@ -216,39 +353,32 @@
   }
 }
 
-.pop-in {
-  animation: pop-in 450ms cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
-}
-
-@keyframes pop-in {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-}
-
-/* A softer checkbox than the browser's own. */
 .checkbox {
   appearance: none;
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--input);
-  border-radius: 0.4rem;
-  transition: background-color 150ms, border-color 150ms;
+  border: 2px solid var(--input);
+  border-radius: 4px;
+  background: var(--card);
+  transition: background-color 120ms;
+}
+.stamp .checkbox {
+  border-color: var(--ink);
+  background: #fff;
 }
 .checkbox:checked,
 .checkbox:indeterminate {
-  border-color: var(--primary);
-  background: var(--primary);
+  border-color: var(--post);
+  background: var(--post);
 }
 .checkbox:disabled {
   opacity: 0.4;
 }
 .checkbox::before {
   content: "";
-  width: 0.7rem;
-  height: 0.7rem;
-  background: var(--primary-foreground);
+  width: 0.75rem;
+  height: 0.75rem;
+  background: #fff;
   opacity: 0;
   clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 97% 21%, 85% 11%, 38% 67%);
 }
@@ -257,50 +387,11 @@
   opacity: 1;
 }
 .checkbox:indeterminate::before {
-  clip-path: inset(42% 8%);
+  clip-path: inset(40% 6%);
 }
 @media (forced-colors: active) {
   .checkbox {
     appearance: auto;
-  }
-}
-
-.flow-move {
-  transition:
-    d 900ms linear,
-    y 900ms linear,
-    height 900ms linear,
-    opacity 200ms;
-}
-
-.flow-mail {
-  offset-rotate: 0deg;
-  opacity: 0;
-  animation: flow-mail 1.5s cubic-bezier(0.45, 0, 0.55, 1) backwards;
-}
-
-@keyframes flow-mail {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  12%,
-  88% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-.flow-dot {
-  animation: flow-dot 500ms 900ms cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
-}
-
-@keyframes flow-dot {
-  from {
-    transform: scale(0);
   }
 }
 
@@ -310,5 +401,14 @@
   *::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
+  }
+  .tilt:hover {
+    transform: none;
+  }
+  /* These only exist to move. */
+  .burst,
+  .fly,
+  .float-up {
+    display: none;
   }
 }

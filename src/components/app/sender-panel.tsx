@@ -1,17 +1,18 @@
 "use client";
 
-import { Check, CircleMinus, ExternalLink as ExternalIcon, Heart, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ExternalLink as ExternalIcon, Heart, MailMinus, Undo2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { selectionOf, setKept, setSelected, toggleList } from "@/lib/picks";
+import { play } from "@/lib/sound";
 import { canLeave, isFullyLeft, leavable, weeklyCounts, type Subscription } from "@/lib/subscriptions";
 import { METHOD_LABELS } from "@/lib/unsubscribe";
 import { cn } from "@/lib/utils";
 import { usePicks } from "./pick-provider";
 import { Checkbox } from "./sender-card";
-import { logoDomain, SenderLogo } from "./sender-logo";
 import { useSession } from "./session-provider";
+import { MiniStamp } from "./stamp";
 import { formatDate, number, plural, SpamWarning, verdict } from "./subscription-details";
 
 const LATEST = 4;
@@ -22,22 +23,33 @@ export function gmailSearch(account: string, key: string): string {
 }
 
 function WeeklyChart({ item }: { item: Subscription }) {
+  const [at, setAt] = useState<number | null>(null);
   const weeks = weeklyCounts(item.emails);
   const most = Math.max(...weeks, 1);
   const when = (i: number) => (i === 11 ? "this week" : i === 10 ? "last week" : `${11 - i} weeks ago`);
   return (
     <section>
-      <h3 className="text-sm font-semibold">Emails per week</h3>
+      <h3 className="flex justify-between gap-3 font-bold">
+        Emails per week
+        <span aria-hidden className="font-medium text-muted-foreground tabular-nums">
+          {at !== null && `${plural(weeks[at], "email")}, ${when(at)}`}
+        </span>
+      </h3>
       <div
         role="img"
         aria-label={`Emails per week over 12 weeks, oldest first: ${weeks.join(", ")}`}
-        className="mt-2 flex h-20 items-end gap-1"
+        className="mt-2 flex h-24 items-end border-b-2 border-current"
+        onPointerLeave={() => setAt(null)}
       >
         {weeks.map((count, i) => (
-          <span key={i} title={`${plural(count, "email")}, ${when(i)}`} className="flex h-full flex-1 items-end">
+          <span key={i} className="flex h-full flex-1 items-end px-0.5" onPointerEnter={() => setAt(i)}>
             <span
-              className="w-full rounded-t bg-bar"
-              style={{ height: count ? `${Math.max((count / most) * 100, 4)}%` : 0 }}
+              className="w-full transition-opacity"
+              style={{
+                height: count ? `${Math.max((count / most) * 100, 4)}%` : 0,
+                background: `var(--${item.category})`,
+                opacity: at === null || at === i ? 1 : 0.45,
+              }}
             />
           </span>
         ))}
@@ -54,27 +66,19 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex min-w-0 flex-col-reverse justify-end">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="truncate text-xl font-semibold tabular-nums">{value}</dd>
+      <dd className="display truncate text-4xl tabular-nums">{value}</dd>
     </div>
   );
 }
 
-export function SenderPanel({
-  item,
-  opened,
-  onClose,
-}: {
-  item: Subscription;
-  /** The user asked for it. Small screens show it only then, over the list. */
-  opened: boolean;
-  onClose: () => void;
-}) {
+/** Slides in over the table when a sender is opened. The table stays usable. */
+export function SenderPanel({ item, onClose }: { item: Subscription; onClose: () => void }) {
   const { picks, update } = usePicks();
   const { state } = useSession();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (opened) heading.current?.focus({ preventScroll: true });
-  }, [opened, item.key]);
+    heading.current?.focus({ preventScroll: true });
+  }, [item.key]);
 
   const selection = selectionOf(picks, item);
   const kept = picks.kept.has(item.key);
@@ -85,32 +89,26 @@ export function SenderPanel({
     <aside
       aria-label="Sender details"
       onKeyDown={(event) => event.key === "Escape" && onClose()}
-      className={cn(
-        "flex flex-col gap-5 bg-card p-5 lg:sticky lg:top-5 lg:max-h-[calc(100dvh-7rem)] lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:rounded-3xl xl:w-88",
-        "max-lg:fixed max-lg:inset-x-0 max-lg:top-16 max-lg:bottom-0 max-lg:z-40 max-lg:overflow-y-auto max-lg:rounded-t-3xl max-lg:shadow-[0_0_0_100vmax_rgb(0_0_0/0.3)]",
-        !opened && "max-lg:hidden",
-      )}
+      className="slide-in fixed right-0 bottom-0 z-40 flex w-full flex-col gap-5 overflow-y-auto overscroll-contain bg-card px-6 pb-8 text-card-foreground shadow-[-8px_0_30px_rgb(6_14_48/0.4)] max-sm:top-24 max-sm:rounded-t-xl sm:top-16 sm:w-104"
     >
-      <div className="flex items-center gap-3">
-        <SenderLogo
-          name={item.name}
-          domain={logoDomain(item.key, item.spam)}
-          category={item.category}
-          className="size-13 rounded-2xl text-lg"
-        />
+      <span aria-hidden className="airmail -mx-6 h-3 shrink-0" />
+      <div className="flex items-center gap-4">
+        <span className="size-20 shrink-0">
+          <MiniStamp name={item.name} senderKey={item.key} spam={item.spam} category={item.category} />
+        </span>
         <div className="min-w-0 flex-1">
-          <h2 ref={heading} tabIndex={-1} className="text-xl font-bold break-words outline-none">
+          <h2 ref={heading} tabIndex={-1} className="text-2xl leading-tight font-extrabold break-words outline-none!">
             {item.name}
           </h2>
-          <p className="text-sm text-muted-foreground">{left ? "Unsubscribed" : verdict(item)}</p>
+          <p className="text-muted-foreground">{left ? "Unsubscribed" : verdict(item)}</p>
         </div>
-        <Button variant="ghost" className="size-11 lg:hidden" aria-label="Close details" onClick={onClose}>
+        <Button variant="ghost" size="icon" className="-mr-2 self-start" aria-label="Close details" onClick={onClose}>
           <X aria-hidden />
         </Button>
       </div>
       {item.spam && <SpamWarning reason={item.spam} />}
 
-      <dl className="grid grid-cols-3 gap-2 ">
+      <dl className="grid grid-cols-3 gap-3">
         <Stat value={item.perMonth < 1 ? "<1" : `~${number(Math.round(item.perMonth))}`} label="a month" />
         <Stat value={`${item.unreadPercent}%`} label="unread" />
         <Stat value={formatDate(item.lastReceived)} label="last email" />
@@ -120,19 +118,24 @@ export function SenderPanel({
         {!left && (
           <>
             <Button
-              size="tall"
+              variant={selection === "all" ? "secondary" : "leave"}
               aria-pressed={selection !== "none"}
               disabled={leavable(item).length === 0}
-              onClick={() => update((p) => setSelected(p, [item], selectionOf(p, item) !== "all"))}
+              onClick={() => {
+                play(selection === "all" ? "lift" : "stamp");
+                update((p) => setSelected(p, [item], selectionOf(p, item) !== "all"));
+              }}
             >
-              {selection === "all" ? <Check aria-hidden /> : <CircleMinus aria-hidden />}
-              {selection === "all" ? "Selected" : "Select"}
+              {selection === "all" ? <Undo2 aria-hidden /> : <MailMinus aria-hidden />}
+              {selection === "all" ? "Put back" : "Leave"}
             </Button>
             <Button
-              size="tall"
               variant="secondary"
               aria-pressed={kept}
-              onClick={() => update((p) => setKept(p, item, !p.kept.has(item.key)))}
+              onClick={() => {
+                play(kept ? "lift" : "keep");
+                update((p) => setKept(p, item, !p.kept.has(item.key)));
+              }}
             >
               <Heart aria-hidden className={cn(kept && "fill-current")} />
               {kept ? "Keeping" : "Keep"}
@@ -144,7 +147,7 @@ export function SenderPanel({
             href={gmailSearch(state.account.emailAddress, item.key)}
             target="_blank"
             rel="noopener noreferrer"
-            className={buttonVariants({ variant: "secondary", size: "tall" })}
+            className={buttonVariants({ variant: "secondary" })}
           >
             <ExternalIcon aria-hidden /> See in Gmail
             <span className="sr-only"> (opens in a new tab)</span>
@@ -155,7 +158,7 @@ export function SenderPanel({
       <WeeklyChart item={item} />
 
       <section>
-        <h3 className="text-sm font-semibold">Latest emails</h3>
+        <h3 className="font-bold">Latest emails</h3>
         <ul className="mt-1 divide-y">
           {latest.map((email) => (
             <li key={email.id} className="flex gap-3 py-2">
@@ -170,7 +173,7 @@ export function SenderPanel({
       </section>
 
       <section>
-        <h3 className="text-sm font-semibold">{plural(item.lists.length, "mailing list")}</h3>
+        <h3 className="font-bold">{plural(item.lists.length, "mailing list")}</h3>
         <ul className="mt-1 divide-y">
           {item.lists.map((list) => (
             <li key={list.id}>

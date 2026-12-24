@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { ConnectScreen } from "./connect-screen";
+import { usePicks } from "./pick-provider";
 import { useScan } from "./scan-provider";
 import { useSession } from "./session-provider";
 import { SetupScreen } from "./setup-screen";
@@ -13,8 +14,10 @@ import { Workspace } from "./workspace";
 export function Home() {
   const { state } = useSession();
   const { scan } = useScan();
+  const { view } = usePicks();
   const loading = state.status === "loading" || (state.status === "connected" && scan.status === "loading");
-  const fresh = scan.status === "idle" && scan.checkedEver === 0 && scan.records.length === 0;
+  // Senders already left are kept after starting over, so that page always opens.
+  const fresh = view !== "left" && scan.status === "idle" && scan.checkedEver === 0 && scan.records.length === 0;
   const screen = loading
     ? "loading"
     : state.status !== "connected"

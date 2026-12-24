@@ -10,11 +10,11 @@ test.beforeEach(async ({ page }) => {
   await fakeGoogle(page);
   await connect(page);
   await page.getByRole("button", { name: "Start checking my mailbox" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your mail flow" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Your pile of mail" })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Choose senders" }).click();
 });
 
-test("filter by tile, select all, and see details", async ({ page }) => {
+test("filter by group, select all, and see details", async ({ page }) => {
   const review = page.getByRole("button", { name: "Review" });
   await expect(page.getByText("Nothing selected")).toBeVisible();
   await expect(review).toBeDisabled();
@@ -64,6 +64,107 @@ test("filter by tile, select all, and see details", async ({ page }) => {
   await expect(page.getByText(/^1 selected/)).toBeVisible();
 });
 
+test("throw senders where they belong", async ({ page }) => {
+  await page.getByRole("button", { name: "Pile", exact: true }).click();
+  const piece = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}, \\d+ email`) });
+  const settled = async (name: string) => {
+    let last = "";
+    await expect
+      .poll(async () => {
+        const now = JSON.stringify(await piece(name).boundingBox());
+        const same = now === last;
+        last = now;
+        return same;
+      }, { intervals: [250] })
+      .toBe(true);
+  };
+  const carry = async (name: string, zone: "leave" | "keep") => {
+    // On a phone, the bars at the top and bottom would cover part of the pile.
+    await page.locator("[data-zone=keep]").evaluate((element) => {
+      window.scrollBy(0, element.getBoundingClientRect().top - 80);
+    });
+    await settled(name);
+    const from = (await piece(name).boundingBox())!;
+    const to = (await page.locator(`[data-zone=${zone}]`).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await expect(page.locator("[data-over]")).toHaveAttribute("data-zone", zone);
+    await page.mouse.up();
+  };
+
+  await carry("Northwind Shop", "leave");
+  await expect(page.getByText(/^1 selected/)).toBeVisible();
+  await expect(piece("Northwind Shop")).toHaveCount(0);
+
+  await carry("Harbor Books", "keep");
+  await expect(piece("Harbor Books")).toBeVisible(); // it falls back in
+  await expect(page.getByText(/^1 selected/)).toBeVisible();
+
+  // A click opens it, and it can be done from there by keyboard.
+  await piece("Daily Paper").focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByRole("complementary", { name: "Sender details" });
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText("Daily Paper");
+  await panel.getByRole("button", { name: "Leave" }).click();
+  await expect(page.getByText(/^2 selected/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await settled("Harbor Books");
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Stamps", exact: true }).click();
+  await expect(select(page, "Northwind Shop")).toBeChecked();
+  await expect(page.getByRole("listitem").filter({ hasText: "Harbor Books" }).getByText("Keeping")).toBeVisible();
+});
+
+test("every screen has an address, and Back and Forward work", async ({ page }) => {
+  await page.route("**/api/unsubscribe", (route) => route.fulfill({ json: { status: "sent" } }));
+  const title = page.getByRole("heading", { level: 1 });
+  const list = /^\d+ senders?, /;
+  await expect(page).toHaveURL("/");
+  await select(page, "Northwind Shop").check();
+
+  await page.getByRole("link", { name: "Scan" }).click();
+  await expect(page).toHaveURL("/scan");
+  await page.getByRole("link", { name: "Unsubscribed" }).click();
+  await expect(page).toHaveURL("/unsubscribed");
+  await expect(page).toHaveTitle(/^Unsubscribed/);
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(title).toHaveText("Privacy");
+
+  await page.goBack();
+  await expect(title).toHaveText("Unsubscribed");
+  await page.goBack();
+  await expect(title).toHaveText("Your pile of mail");
+  await page.goBack();
+  await expect(title).toHaveText(list);
+  await expect(select(page, "Northwind Shop")).toBeChecked();
+  await page.goForward();
+  await expect(title).toHaveText("Your pile of mail");
+  await page.reload();
+  await expect(title).toHaveText("Your pile of mail");
+  await page.goBack();
+
+  // The list comes back as it was left: same filter, same place on the page.
+  await search(page).fill("o");
+  await page.evaluate(() => window.scrollTo(0, 150));
+  await page.getByRole("button", { name: "Review" }).click();
+  await expect(page).toHaveURL("/review");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(search(page)).toHaveValue("o");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(150);
+
+  // Once sent, Back skips the finished review.
+  await page.goForward();
+  await page.getByRole("button", { name: "Unsubscribe", exact: true }).click();
+  await expect(page).toHaveURL("/sent");
+  await expect(title).toHaveText("All done");
+  await page.goBack();
+  await expect(title).toHaveText(list);
+});
+
 test("go one at a time with the keyboard, and undo", async ({ page }) => {
   await page.getByRole("button", { name: "One at a time" }).click();
   const name = page.getByRole("heading", { level: 2 });
@@ -79,7 +180,19 @@ test("go one at a time with the keyboard, and undo", async ({ page }) => {
   await expect(name).toHaveText("Northwind Shop");
   await expect(page.getByText("0 selected")).toBeVisible();
 
-  await page.keyboard.press("k");
+  // Dragging the envelope works too: a small pull springs back, a big one counts.
+  const card = (await name.boundingBox())!;
+  const drag = async (by: number) => {
+    await page.mouse.move(card.x + 5, card.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(card.x + 5 + by, card.y + 8, { steps: 6 });
+    await page.mouse.up();
+  };
+  await drag(40);
+  await expect(name).toHaveText("Northwind Shop");
+  await drag(170);
+  await expect(name).not.toHaveText("Northwind Shop");
+  await expect(page.getByText("0 selected")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByText("Nothing selected")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Northwind Shop" }).getByText("Keeping")).toBeVisible();
@@ -215,6 +328,8 @@ test("flags the same company on a new address", async ({ page }) => {
   fake.newAddress = true;
   await page.route("**/api/unsubscribe", (route) => route.fulfill({ json: { status: "sent" } }));
   await page.reload();
+  await expect(page).toHaveURL("/sent"); // a reload stays on the same screen
+  await page.getByRole("link", { name: "Subscriptions" }).click();
   await page.getByRole("button", { name: "Check for new emails" }).click();
   await expect(page.getByText("25 of 25 emails checked")).toBeVisible();
 

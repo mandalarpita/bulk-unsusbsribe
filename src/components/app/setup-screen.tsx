@@ -117,32 +117,32 @@ export function SetupScreen({ missing }: { missing: Missing }) {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Heading>{missing === "secret" ? "One more step to stay connected" : "Set up your Google key"}</Heading>
-      <ol className="divide-y rounded-3xl bg-card px-6">
+      <ol className="divide-y rounded-lg bg-card px-6 text-card-foreground">
         {(missing === "secret" ? SECRET_STEPS : ALL_STEPS).map(({ title, body }, index) => (
           <li key={title} className="flex gap-4 py-4">
             <span
               aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-butter font-bold text-on-tile tabular-nums"
+              className="display w-9 shrink-0 text-5xl tabular-nums"
             >
               {index + 1}
             </span>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold">{title}</h2>
+              <h2 className="text-lg font-extrabold">{title}</h2>
               <p className="mt-0.5 leading-relaxed text-muted-foreground">{body}</p>
             </div>
           </li>
         ))}
       </ol>
       <div className="mt-5 flex flex-wrap items-center gap-4">
-        <Button size="tall" disabled={checking} focusableWhenDisabled onClick={check}>
+        <Button disabled={checking} focusableWhenDisabled onClick={check}>
           <Check aria-hidden /> {checking ? "Checking…" : "I\u2019ve done this"}
         </Button>
-        <p role="status" className="text-destructive empty:hidden">
+        <p role="status" className="font-semibold empty:hidden">
           {checked && !checking ? "Nothing new found yet. Run npm run setup in this app\u2019s folder first." : ""}
         </p>
       </div>
-      <details className="mt-4 text-muted-foreground">
-        <summary className="min-h-11 w-fit cursor-pointer py-2.5 font-semibold text-foreground">Learn more</summary>
+      <details className="mt-4">
+        <summary className="min-h-11 w-fit cursor-pointer py-2.5 font-semibold">Learn more</summary>
         <p>
           With your own key, nobody else sits between this app and your Gmail. When you connect, Google will say it
           hasn&rsquo;t verified the app. That&rsquo;s expected, because the app is your own project. Check that the

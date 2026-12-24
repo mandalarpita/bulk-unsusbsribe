@@ -11,7 +11,6 @@ import { useLeave } from "./leave-provider";
 import { usePicks } from "./pick-provider";
 import { NextBatch } from "./scan-progress";
 import { useScan } from "./scan-provider";
-import { AccountMenu } from "./site-chrome";
 import { AllTime, ResultsCard } from "./totals-card";
 import { useTracking } from "./use-tracking";
 
@@ -36,11 +35,11 @@ export function LeftScreen() {
 
   return (
     <>
-      <Heading actions={<AccountMenu />}>Unsubscribed</Heading>
+      <Heading>Unsubscribed</Heading>
       {all.length === 0 ? (
         <div className="m-auto text-center">
-          <p className="text-lg font-semibold">You haven&rsquo;t left anyone yet</p>
-          <Button size="tall" className="mt-4" onClick={() => setView("list")}>
+          <p className="display text-4xl">You haven&rsquo;t left anyone yet</p>
+          <Button className="mt-5" onClick={() => setView("list")}>
             <ArrowLeft aria-hidden /> See subscriptions
           </Button>
         </div>
@@ -58,9 +57,9 @@ export function LeftScreen() {
             action={
               due &&
               (scan.status === "scanning" ? (
-                <p className="text-muted-foreground">{scan.paused ? "Check stopped" : "Checking your mailbox…"}</p>
+                <p>{scan.paused ? "Check stopped" : "Checking your mailbox…"}</p>
               ) : (
-                <NextBatch variant="secondary" />
+                <NextBatch />
               ))
             }
           />
