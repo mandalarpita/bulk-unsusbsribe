@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle, Mail, RotateCcw } from "lucide-react";
+import { LoaderCircle, LogIn, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -37,11 +37,11 @@ const PROBLEMS: Record<ConnectProblem, { title: string; body: ReactNode }> = {
   },
   "bad-secret": {
     title: "Google didn't accept the client secret",
-    body: "Run npm run setup in this app's folder, paste the secret again, then try again.",
+    body: "Start the app with its setup command to enter the key again. For npx, that's npx bulk-unsubscribe setup. In a copy of the code, it's npm run setup.",
   },
   "app-offline": {
     title: "The app has stopped",
-    body: "Start it again with npm run dev, then try again. If you were disconnecting, press Disconnect once more.",
+    body: "Start it again the way you did before, then try again. If you were disconnecting, press Disconnect once more.",
   },
   network: {
     title: "Couldn't reach Google",
@@ -75,7 +75,7 @@ const NOTICES: Record<Notice, { title: string; body: ReactNode }> = {
     title: "Google signed you out",
     body: (
       <>
-        Your results are still here. Connect again to carry on. If this happens every week, set your Google project to
+        Your results are still here. Connect again to carry on. If you use your own key and this happens every week, set your Google project to
         &ldquo;In production&rdquo; under{" "}
         <ExternalLink href="https://console.cloud.google.com/auth/audience">Audience</ExternalLink>.
       </>
@@ -116,7 +116,7 @@ export function ConnectScreen({ state }: { state: Extract<SessionState, { status
         ) : (
           // A plain link: this leaves the app for Google's own page.
           <a href="/api/google/connect" className={buttonVariants({ size: "big" })}>
-            <Mail aria-hidden /> Connect Gmail
+            <LogIn aria-hidden /> Sign in with Google
           </a>
         )}
       </div>

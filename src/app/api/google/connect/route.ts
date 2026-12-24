@@ -13,7 +13,7 @@ export async function GET(request: Request): Promise<Response> {
     status: 303,
     headers: {
       Location: signInUrl(keys, callbackUrl(request), signIn),
-      "Set-Cookie": signInCookie(signIn, keys.secret),
+      "Set-Cookie": signInCookie(signIn, keys.cookieSecret),
       "Cache-Control": "no-store",
     },
   });

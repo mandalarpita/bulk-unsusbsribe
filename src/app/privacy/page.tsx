@@ -46,10 +46,10 @@ const SAVED: { what: string; about: ReactNode; ends: string }[] = [
     what: "Google client ID and secret",
     about: (
       <>
-        In <Code>.env.local</Code>, in the app&rsquo;s folder. Keep that file private.
+        Only if you made your own key. In a private file on this computer.
       </>
     ),
-    ends: "Delete the file",
+    ends: "Delete .bulk-unsubscribe in your home folder, or .env.local in a copy of the code",
   },
 ];
 
@@ -84,7 +84,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: "Why does Google say the app isn’t verified?",
     answer:
-      "Because it uses a Google project you made yourself, which Google hasn’t reviewed. Check that the project name is yours before you continue.",
+      "Because Google hasn’t reviewed the key it uses. If you made your own key, check that the project name is yours before you continue.",
   },
   {
     question: "Do you sell or share my data?",
@@ -282,7 +282,7 @@ export default function PrivacyPage() {
                 {CONTACT_EMAIL ? (
                   <>
                     <p>
-                      Never send your <Code>.env.local</Code> file.
+                      Never send your Google client secret.
                     </p>
                     <a
                       href={`mailto:${CONTACT_EMAIL}?subject=Bulk%20Unsubscribe`}

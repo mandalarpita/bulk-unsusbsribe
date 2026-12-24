@@ -92,7 +92,7 @@ export async function fakeGoogle(page: Page, received = 24, sent = 6): Promise<F
 
 export async function connect(page: Page) {
   await page.goto("/");
-  await page.getByRole("link", { name: "Connect Gmail" }).click();
+  await page.getByRole("link", { name: "Sign in with Google" }).click();
   await page.getByRole("button", { name: "Start checking my mailbox" }).waitFor();
 }
 

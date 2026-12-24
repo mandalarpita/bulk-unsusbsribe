@@ -6,7 +6,7 @@ import { noConnectionCookie, readConnection } from "@/lib/server/session-cookie"
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return new Response(null, { status: 403 });
   const keys = readKeys();
-  const connection = keys && readConnection(request, keys.secret);
+  const connection = keys && readConnection(request, keys.cookieSecret);
   const removed = connection ? await revoke(connection.refreshToken) : false;
   return Response.json(
     { removed },

@@ -10,12 +10,16 @@ const TIMEOUT_MS = 15_000;
 export interface Keys {
   id: string;
   secret: string;
+  /** Seals the cookies. The command makes one per computer, because a shared key is no secret. */
+  cookieSecret: string;
 }
 
 export function readKeys(): Keys | null {
   const id = parseClientId(process.env.GOOGLE_CLIENT_ID);
   const secret = parseClientSecret(process.env.GOOGLE_CLIENT_SECRET);
-  return id && secret ? { id, secret } : null;
+  return id && secret
+    ? { id, secret, cookieSecret: process.env.BULK_UNSUBSCRIBE_COOKIE_SECRET || secret }
+    : null;
 }
 
 /** The address registered with Google. The proxy has already checked the host. */

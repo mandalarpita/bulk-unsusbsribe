@@ -42,3 +42,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# the npm package, and the shared key built into it
+/release/
+/release-key.json

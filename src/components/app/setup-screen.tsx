@@ -1,8 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { Missing } from "@/lib/google/client-id";
@@ -34,16 +34,15 @@ const PRODUCTION: Step = {
   ),
 };
 
-const redirect = <Code>http://localhost:3000/api/google/callback</Code>;
-
-const PASTE: Step = {
-  title: "Paste them into the app",
-  body: (
-    <>
-      In a second terminal, in this app&rsquo;s folder, run <Code>npm run setup</Code>. Never share the secret.
-    </>
-  ),
-};
+/** The address Google sends people back to. It depends on how the app was started. */
+function Redirect() {
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "http://localhost:3000",
+  );
+  return <Code>{origin}/api/google/callback</Code>;
+}
 
 const ALL_STEPS: Step[] = [
   {
@@ -79,11 +78,10 @@ const ALL_STEPS: Step[] = [
     body: (
       <>
         <ExternalLink href={`${CONSOLE}/auth/clients`}>Create a client</ExternalLink> of type Web application. Under
-        Authorized redirect URIs, add {redirect}
+        Authorized redirect URIs, add <Redirect />
       </>
     ),
   },
-  PASTE,
 ];
 
 /** For people who set the app up before it could stay connected. */
@@ -93,37 +91,118 @@ const SECRET_STEPS: Step[] = [
     body: (
       <>
         Open <ExternalLink href={`${CONSOLE}/auth/clients`}>your client</ExternalLink>. Under Authorized redirect URIs,
-        add {redirect} and save.
+        add <Redirect /> and save.
       </>
     ),
   },
   { title: "Copy a client secret", body: "On the same page, add a secret and copy it. Google shows it only once." },
   PRODUCTION,
-  PASTE,
 ];
 
-export function SetupScreen({ missing }: { missing: Missing }) {
+const PROBLEMS = {
+  file: "That file isn’t a Google key. Pick the one you downloaded from your client.",
+  id: "That doesn’t look like a client ID. It ends in .apps.googleusercontent.com.",
+  secret: "That doesn’t look like a client secret. It usually starts with GOCSPX-.",
+  save: "The key couldn’t be saved. Check that the app is still running, then try again.",
+};
+
+const FIELD = "mt-1 h-12 w-full rounded-md border-2 border-input bg-card px-3 font-mono text-sm";
+
+function KeyForm() {
   const router = useRouter();
-  const [checked, setChecked] = useState(false);
-  const [checking, startCheck] = useTransition();
+  const [id, setId] = useState("");
+  const [secret, setSecret] = useState("");
+  const [problem, setProblem] = useState<keyof typeof PROBLEMS | null>(null);
+  const [saving, startSaving] = useTransition();
 
-  // If the client ID is found, the Connect screen replaces this one.
-  const check = () =>
-    startCheck(() => {
-      router.refresh();
-      setChecked(true);
+  const readFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { web, installed } = JSON.parse(await file.text());
+      const key = web ?? installed;
+      if (typeof key.client_id !== "string" || typeof key.client_secret !== "string") throw new Error();
+      setId(key.client_id);
+      setSecret(key.client_secret);
+      setProblem(null);
+    } catch {
+      setProblem("file");
+    }
+  };
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    startSaving(async () => {
+      setProblem(null);
+      try {
+        const response = await fetch("/api/setup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, secret }),
+        });
+        if (response.ok) return router.refresh(); // the sign-in screen replaces this one
+        setProblem(response.status === 400 ? (await response.json()).wrong : "save");
+      } catch {
+        setProblem("save");
+      }
     });
+  };
 
+  return (
+    <form onSubmit={save} className="mt-5 space-y-4 rounded-lg bg-card p-6 text-card-foreground">
+      <h2 className="text-lg font-extrabold">Add your key</h2>
+      <label className="block font-semibold">
+        Choose the file you downloaded from Google
+        <input
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => void readFile(event.target.files?.[0])}
+          className="mt-1 block w-full font-normal file:mr-3 file:h-11 file:cursor-pointer file:rounded-md file:border-0 file:bg-muted file:px-4 file:font-semibold file:text-card-foreground"
+        />
+      </label>
+      <p className="text-muted-foreground">Or paste the two values.</p>
+      <label className="block font-semibold">
+        Client ID
+        <input
+          value={id}
+          onChange={(event) => setId(event.target.value)}
+          required
+          autoComplete="off"
+          spellCheck={false}
+          className={FIELD}
+        />
+      </label>
+      <label className="block font-semibold">
+        Client secret
+        <input
+          type="password"
+          value={secret}
+          onChange={(event) => setSecret(event.target.value)}
+          required
+          autoComplete="off"
+          className={FIELD}
+        />
+      </label>
+      <p role="alert" className="font-semibold text-destructive empty:hidden">
+        {problem && PROBLEMS[problem]}
+      </p>
+      <Button type="submit" disabled={saving} focusableWhenDisabled>
+        {saving ? "Saving…" : "Save and continue"} <ArrowRight aria-hidden />
+      </Button>
+      <p className="text-muted-foreground">
+        The key is saved on this computer only. Don&rsquo;t paste it into a chat or share it.
+      </p>
+    </form>
+  );
+}
+
+export function SetupScreen({ missing }: { missing: Missing }) {
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Heading>{missing === "secret" ? "One more step to stay connected" : "Set up your Google key"}</Heading>
       <ol className="divide-y rounded-lg bg-card px-6 text-card-foreground">
         {(missing === "secret" ? SECRET_STEPS : ALL_STEPS).map(({ title, body }, index) => (
           <li key={title} className="flex gap-4 py-4">
-            <span
-              aria-hidden
-              className="display w-9 shrink-0 text-5xl tabular-nums"
-            >
+            <span aria-hidden className="display w-9 shrink-0 text-5xl tabular-nums">
               {index + 1}
             </span>
             <div className="min-w-0">
@@ -133,14 +212,7 @@ export function SetupScreen({ missing }: { missing: Missing }) {
           </li>
         ))}
       </ol>
-      <div className="mt-5 flex flex-wrap items-center gap-4">
-        <Button disabled={checking} focusableWhenDisabled onClick={check}>
-          <Check aria-hidden /> {checking ? "Checking…" : "I\u2019ve done this"}
-        </Button>
-        <p role="status" className="font-semibold empty:hidden">
-          {checked && !checking ? "Nothing new found yet. Run npm run setup in this app\u2019s folder first." : ""}
-        </p>
-      </div>
+      <KeyForm />
       <details className="mt-4">
         <summary className="min-h-11 w-fit cursor-pointer py-2.5 font-semibold">Learn more</summary>
         <p>

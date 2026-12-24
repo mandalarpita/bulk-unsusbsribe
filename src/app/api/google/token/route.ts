@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store" };
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOrigin(request)) return new Response(null, { status: 403 });
   const keys = readKeys();
-  const connection = keys && readConnection(request, keys.secret);
+  const connection = keys && readConnection(request, keys.cookieSecret);
   if (!connection) return new Response(null, { status: 204, headers });
 
   try {

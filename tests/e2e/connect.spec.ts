@@ -18,9 +18,9 @@ test("connect, scan and disconnect by keyboard, leaving nothing behind", async (
 
   await fakeGoogle(page);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Connect Gmail" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in with Google" })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("link", { name: "Connect Gmail" }).focus();
+  await page.getByRole("link", { name: "Sign in with Google" }).focus();
   await page.keyboard.press("Enter");
 
   const start = page.getByRole("button", { name: "Start checking my mailbox" });
@@ -164,7 +164,7 @@ test("clearing cookies clears the results too", async ({ page }) => {
   await expect(page.getByText("24 of 24 emails checked")).toBeVisible({ timeout: 20_000 });
   fake.connected = false;
   await page.reload();
-  await page.getByRole("link", { name: "Connect Gmail" }).click();
+  await page.getByRole("link", { name: "Sign in with Google" }).click();
   await expect(page.getByRole("button", { name: "Start checking my mailbox" })).toBeVisible();
 });
 
@@ -223,9 +223,29 @@ test("explains a problem from Google's page", async ({ page }) => {
 test("shows setup steps when there are no keys", async ({ page }) => {
   await page.goto("http://localhost:3101");
   await expect(page.getByRole(heading, { level: 1 })).toHaveText("Set up your Google key");
-  await page.getByRole("button", { name: "done this" }).click();
-  await expect(page.getByText("Nothing new found yet")).toBeVisible();
+  await expect(page.getByText("http://localhost:3101/api/google/callback")).toBeVisible();
   await expectAccessible(page);
+
+  const file = (text: string) => ({ name: "key.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  const chooser = page.getByLabel("Choose the file you downloaded from Google");
+  await chooser.setInputFiles(file("{}"));
+  await expect(page.getByText("That file isn’t a Google key.")).toBeVisible();
+  await page.getByLabel("Client ID").fill("abc");
+  await page.getByLabel("Client secret").fill("abc");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByText("That doesn’t look like a client ID.")).toBeVisible();
+  await expectAccessible(page);
+
+  // Not really saved: this server is shared with the other tests.
+  let sent: unknown;
+  await page.route("**/api/setup", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 204 });
+  });
+  const key = { client_id: "123-abc.apps.googleusercontent.com", client_secret: "GOCSPX-test-secret" };
+  await chooser.setInputFiles(file(JSON.stringify({ web: key })));
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect.poll(() => sent).toEqual({ id: key.client_id, secret: key.client_secret });
 });
 
 test("refuses other host names", async ({ request }) => {

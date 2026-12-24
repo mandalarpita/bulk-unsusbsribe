@@ -91,7 +91,7 @@ it("shows setup steps when keys are missing", () => {
 it("offers to connect when there is no saved connection", async () => {
   access = () => new Response(null, { status: 204 });
   show();
-  const link = await screen.findByRole("link", { name: "Connect Gmail" });
+  const link = await screen.findByRole("link", { name: "Sign in with Google" });
   expect(link.getAttribute("href")).toBe("/api/google/connect");
 });
 
@@ -101,7 +101,7 @@ it("is still connected after a reload, without asking again", async () => {
   cleanup();
   show();
   await account();
-  expect(screen.queryByRole("link", { name: "Connect Gmail" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Sign in with Google" })).toBeNull();
 });
 
 it("explains what Google sent back, and tidies the address", async () => {

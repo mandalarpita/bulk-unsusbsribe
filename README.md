@@ -11,17 +11,18 @@ make and no tracking.
 
 ## Start it
 
+Using an AI assistant that can run commands? Point it at [SETUP.md](SETUP.md) and it can do most of this for you.
+
 You need [Node.js](https://nodejs.org) 20.9 or newer.
 
 1. Download this repository (Code, then Download ZIP) or clone it, and open a terminal in its folder.
 2. Run `npm install`
-3. Run `npm run dev`
-4. Open <http://localhost:3000>
+3. Run `npm run app`. It opens in your browser.
 
-The first time, the page walks you through making your own free Google client ID and secret. You paste them in
-with `npm run setup`, and that's it. Two settings matter:
+The first time, the page walks you through making your own free Google key. Then choose the file you downloaded from
+Google, and that's it. Two settings matter:
 
-- **Authorized redirect URI:** `http://localhost:3000/api/google/callback`
+- **Authorized redirect URI:** `http://127.0.0.1:4870/api/google/callback`
 - **Audience:** set the project to "In production". In "Testing", Google signs you out every 7 days.
 
 You stay connected, with your results in place, until you press Disconnect or clear your cookies.
@@ -87,7 +88,7 @@ your own Google Cloud project. Check that the project name is the one you made, 
 - Your results (senders, subjects, dates and unsubscribe details) are saved in your browser. Disconnect deletes them.
 - Sender logos come from each sender's own website, so those sites can see your internet address.
 - No server of ours, analytics, AI or outside scripts.
-- Next.js usage reporting is turned off by `npm run dev`.
+- Next.js usage reporting is turned off.
 
 The full policy is in the app, under Privacy.
 
@@ -95,7 +96,7 @@ The full policy is in the app, under Privacy.
 
 1. Press **Clear my stats** if you've unsubscribed from anything, then **Disconnect** in the
    menu on your photo. This deletes your results and asks Google to remove the app's access.
-2. Delete this folder.
+2. Delete this folder, and `.bulk-unsubscribe` in your home folder, which holds your Google key.
 3. If you like, delete the project you made in [Google Cloud](https://console.cloud.google.com/cloud-resource-manager).
 
 You can check which apps have access at <https://myaccount.google.com/connections>.
@@ -104,14 +105,18 @@ You can check which apps have access at <https://myaccount.google.com/connection
 
 | What you see | What to do |
 | --- | --- |
-| Port 3000 is in use | Close the other app. Google only accepts the address you registered. |
-| Google says `redirect_uri_mismatch` | Add `http://localhost:3000/api/google/callback` to your client's Authorized redirect URIs. Changes can take a few minutes. |
+| Port 4870 is in use | Close the other app, or use `npm run app -- --port 4871`. The setup page shows the new address to give Google. |
+| Google says `redirect_uri_mismatch` | Add `http://127.0.0.1:4870/api/google/callback` to your client's Authorized redirect URIs. Changes can take a few minutes. |
 | Google says access is blocked | Set the project to "In production" under Audience. |
 | You're signed out every week | The same: the project is still in "Testing". |
-| Google didn't accept the client secret | Run `npm run setup` and paste the secret again. |
+| Google didn't accept the client secret | Stop the app, run `npm run app -- setup` and add the key again. |
 | The Gmail API is turned off | Enable it in your Google Cloud project and wait a minute. |
 
 ## For developers
+
+`npm run dev` starts it at <http://localhost:3000>. There the key is kept in `.env.local`, and the address for Google
+is `http://localhost:3000/api/google/callback`. `npm run release` makes the npm package in `release/`, without
+publishing it.
 
 ```
 npm run lint

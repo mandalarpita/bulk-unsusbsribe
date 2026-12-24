@@ -16,7 +16,7 @@ export async function GET(request: Request): Promise<Response> {
   const keys = readKeys();
   if (!keys) return goHome([]);
   const params = new URL(request.url).searchParams;
-  const signIn = readSignIn(request, keys.secret);
+  const signIn = readSignIn(request, keys.cookieSecret);
   // Without this check, a website could connect this app to someone else's account.
   if (!signIn || params.get("state") !== signIn.state) return goHome([], "unknown");
   if (params.get("error")) {
@@ -25,7 +25,7 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const connection = await finishSignIn(keys, callbackUrl(request), params.get("code") ?? "", signIn.verifier);
-    return goHome([connectionCookie(connection, keys.secret)]);
+    return goHome([connectionCookie(connection, keys.cookieSecret)]);
   } catch (error) {
     return goHome([], error instanceof ConnectError ? error.problem : "unknown");
   }
