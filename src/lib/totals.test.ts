@@ -1,21 +1,18 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { addToTotals, clearTotals, NO_TOTALS, readTotals, watchTotals } from "./totals";
+import { addToTotals, NO_TOTALS, readTotals, watchTotals } from "./totals";
 import { composeLink } from "./unsubscribe";
 
-beforeEach(() => clearTotals());
+beforeEach(() => window.localStorage.clear());
 
-it("adds up, tells listeners, and clears", () => {
+it("adds up and tells listeners", () => {
   const listener = vi.fn();
   const stop = watchTotals(listener);
   addToTotals({ requests: 2, sent: 1 });
   addToTotals({ sent: 1, fewerPerMonth: 7.5 });
   expect(readTotals()).toEqual({ ...NO_TOTALS, requests: 2, sent: 2, fewerPerMonth: 7.5 });
   expect(readTotals()).toBe(readTotals());
-  clearTotals();
-  expect(readTotals()).toEqual(NO_TOTALS);
-  expect(window.localStorage.length).toBe(0);
-  expect(listener).toHaveBeenCalledTimes(3);
+  expect(listener).toHaveBeenCalledTimes(2);
   stop();
 });
 

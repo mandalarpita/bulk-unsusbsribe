@@ -240,6 +240,13 @@ export const isFullyLeft = (item: Subscription) =>
 
 const WEEK = 7 * DAY;
 
+/** How often they write, in the unit that reads best. */
+export function describePace(perMonth: number): string {
+  if (perMonth >= 30.4) return `${Math.round(perMonth / 30.4)} a day`;
+  if (perMonth >= 30.4 / 7) return `${Math.round((perMonth * 7) / 30.4)} a week`;
+  return perMonth >= 1 ? `${Math.round(perMonth)} a month` : "less than 1 a month";
+}
+
 /** Emails in each of the last 12 weeks, oldest first. */
 export function weeklyCounts(emails: EmailRecord[], now = Date.now()): number[] {
   const weeks = Array<number>(12).fill(0);

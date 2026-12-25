@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowRight, Bell, BellOff, FastForward, Play, RefreshCw, Square } from "lucide-react";
+import { ArrowRight, Bell, FastForward, Play, RefreshCw, Square } from "lucide-react";
 import { useMemo, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { usePicks } from "./pick-provider";
 import { Pile } from "./pile";
 import { ScanProblemAlert } from "./scan-problem";
 import { useScan, type ScanState } from "./scan-provider";
+import { ScrollArea } from "./scroll-area";
 import { logoDomain, SenderLogo } from "./sender-logo";
 import { MiniStamp } from "./stamp";
 
@@ -40,7 +41,7 @@ function Bar({ value, goal = 0, label, className }: { value: number; goal?: numb
       className={`relative overflow-hidden rounded-full ${className}`}
     >
       <div
-        className="absolute inset-0 origin-left bg-white opacity-30 transition-transform duration-1000 ease-linear"
+        className="absolute inset-0 origin-left bg-primary opacity-25 transition-transform duration-1000 ease-linear"
         style={{ transform: `scaleX(${Math.min(goal, 1)})` }}
       />
       <div
@@ -56,7 +57,7 @@ function statusText(scan: ScanState): string {
   const run = `${number(scan.checked)} of ${number(scan.total)} in this run`;
   if (scan.paused) return `Stopped · ${run}`;
   if (scan.waiting) return `Gmail needs a short break · ${run}`;
-  return `${run} · about ${duration(scan.total - scan.checked)} left`;
+  return `${run} · ${duration(scan.total - scan.checked)} left`;
 }
 
 /** How much of the mailbox is done, ever. Only starting over takes it back to 0. */
@@ -80,18 +81,13 @@ function StopStart() {
   );
 }
 
+/** Turns it off again. Turning it on is offered by notify-offer.tsx. */
 function NotifyButton() {
   const state = useSyncExternalStore(watchNotify, readNotify, () => "off" as const);
-  if (state === "unsupported") return null;
-  if (state === "blocked") return <p className="max-w-64 text-sm">Notifications are blocked in your browser&rsquo;s settings for this page.</p>;
+  if (state !== "on") return null;
   return (
-    <Button
-      variant="line"
-      aria-pressed={state === "on"}
-      onClick={() => void toggleNotify()}
-    >
-      {state === "on" ? <Bell aria-hidden /> : <BellOff aria-hidden />}
-      {state === "on" ? "Notification on" : "Notify me"}
+    <Button variant="line" aria-pressed onClick={() => void toggleNotify()}>
+      <Bell aria-hidden /> Notification on
     </Button>
   );
 }
@@ -164,17 +160,17 @@ export function ScanView() {
         {scanning ? "Checking your mailbox" : "Your pile of mail"}
       </Heading>
       <ScanProblemAlert className="mb-4" />
-      <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <section aria-label="Progress" className="relative flex min-h-[34rem] flex-col overflow-hidden rounded-lg bg-well">
+      <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] panes:min-h-0 panes:grid-rows-[minmax(0,1fr)]">
+        <section aria-label="Progress" className="relative flex min-h-[34rem] flex-col panes:mb-6 panes:min-h-0 overflow-hidden rounded-lg bg-well">
           <Bar
             value={share}
             goal={goal}
             label="Emails checked"
-            className={cn("h-3 rounded-none! bg-white/15 text-sun", starting && !scan.paused && "airmail airmail-moving")}
+            className={cn("h-3 rounded-none! bg-on-table/10 text-primary", starting && !scan.paused && "airmail airmail-moving")}
           />
-          <div className="pointer-events-none relative z-1 space-y-2 p-5">
+          <div className="pointer-events-none relative z-1 space-y-2 p-4 sm:p-5">
             {starting ? (
-              <p role="status" className="display text-5xl sm:text-7xl">
+              <p role="status" className="display text-4xl sm:text-5xl">
                 {scan.paused ? "Stopped" : scan.total === 0 ? "Finding your emails" : "Opening the newest"}
                 {!scan.paused && (
                   <span aria-hidden className="loading-dots">
@@ -186,8 +182,8 @@ export function ScanView() {
               </p>
             ) : (
               <p className="tabular-nums">
-                <Counter value={scan.checkedEver} className="display mr-1.5 inline-block align-baseline text-7xl sm:text-9xl" />{" "}
-                <span className="text-xl font-semibold">of {number(scan.mailbox)} emails checked</span>
+                <Counter value={scan.checkedEver} className="display mr-1.5 inline-block align-baseline text-5xl sm:text-7xl" />{" "}
+                <span className="font-semibold">of {number(scan.mailbox)} emails checked</span>
               </p>
             )}
             <div className="font-semibold tabular-nums">
@@ -219,10 +215,10 @@ export function ScanView() {
           />
         </section>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <ScrollArea name="top-senders" side="Your mail so far" className="panes:[--before:0.75rem]">
           <ReadStats senders={senders} />
-          <section className="min-w-0 flex-1 rounded-lg bg-card p-5 text-card-foreground">
-            <h2 className="display text-3xl">Top senders{scanning && " so far"}</h2>
+          <section className="mt-4 min-w-0 flex-1 rounded-lg bg-card p-4 text-card-foreground">
+            <h2 className="display text-xl">Top senders{scanning && " so far"}</h2>
             <ol className="mt-2">
               {senders.slice(0, TOP).map(({ key, name, emails }) => {
                 const category = categoryOf(emails[0], emails[0].category);
@@ -248,36 +244,36 @@ export function ScanView() {
               })}
             </ol>
           </section>
-        </div>
+        </ScrollArea>
       </div>
     </>
   );
 }
 
-/** How far the check has come, next to the title of the list. */
-export function MailboxStrip({ fresh, onShowFresh }: { fresh: number; onShowFresh: () => void }) {
+/**
+ * How far the check has come, next to the title of the list. Its width is fixed
+ * and the bar takes up the slack, so nothing moves when a run starts or stops.
+ */
+export function MailboxStrip() {
   const { scan } = useScan();
   const { status, mailbox, checkedEver } = scan;
-  const scanning = status === "scanning";
   const { share, goal } = mailboxShare(scan);
 
   return (
-    <section aria-label="Mailbox progress" className="flex min-w-0 flex-wrap items-end gap-x-4 gap-y-3">
-      <div className="min-w-64">
-        <p className="text-sm font-semibold tabular-nums">
-          <Count value={checkedEver} /> of {number(mailbox)} emails checked
-        </p>
-        <Bar value={share} goal={goal} label="Mailbox checked" className="my-1.5 h-2 bg-white/20 text-sun" />
-        {scanning && <p className="text-sm tabular-nums">{statusText(scan)}</p>}
+    <section
+      aria-label="Mailbox progress"
+      className="flex w-full min-w-0 items-end gap-x-4 gap-y-3 max-sm:flex-wrap lg:w-[40rem]"
+    >
+      <div className="min-w-0 flex-1 max-sm:basis-full">
+        <div className="flex flex-wrap justify-between gap-x-4 text-sm tabular-nums">
+          <p className="font-semibold">
+            <Counter value={checkedEver} /> of {number(mailbox)} emails checked
+          </p>
+          <p className="truncate max-sm:min-h-5 max-sm:basis-full">{status === "scanning" && statusText(scan)}</p>
+        </div>
+        <Bar value={share} goal={goal} label="Mailbox checked" className="my-1.5 h-2 bg-on-table/10 text-primary" />
       </div>
-      <div className="flex flex-wrap gap-2">
-        {fresh > 0 && (
-          <Button onClick={onShowFresh}>
-            <ArrowDown aria-hidden /> Show {number(fresh)} new
-          </Button>
-        )}
-        {scanning ? <StopStart /> : <NextBatch />}
-      </div>
+      <div className="flex flex-wrap gap-2 sm:shrink-0">{status === "scanning" ? <StopStart /> : <NextBatch />}</div>
     </section>
   );
 }

@@ -11,8 +11,8 @@ function Alert({
       data-slot="alert"
       role="alert"
       className={cn(
-        "w-full border-l-8 bg-card px-4 py-3 text-card-foreground",
-        variant === "destructive" ? "border-post" : "border-sun",
+        "w-full rounded-md px-4 py-3 text-ink",
+        variant === "destructive" ? "bg-post-soft" : "bg-sun",
         className
       )}
       {...props}

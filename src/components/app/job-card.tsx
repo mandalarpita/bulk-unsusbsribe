@@ -18,14 +18,14 @@ import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FAIL_REASONS } from "@/lib/one-click-result";
 import { setKept } from "@/lib/picks";
-import { canLeave } from "@/lib/subscriptions";
+import { canLeave, describePace } from "@/lib/subscriptions";
 import type { NewAddress, Stage, Tracked } from "@/lib/tracking";
 import { composeLink } from "@/lib/unsubscribe";
 import { cn } from "@/lib/utils";
 import { useLeave, type Job } from "./leave-provider";
 import { usePicks } from "./pick-provider";
 import { logoDomain, SenderLogo } from "./sender-logo";
-import { formatDate } from "./subscription-details";
+import { formatBy, formatDate, formatSpan } from "./subscription-details";
 
 const STATUS = {
   sending: { text: "Sending…", icon: LoaderCircle, style: "text-muted-foreground" },
@@ -34,8 +34,10 @@ const STATUS = {
   failed: { text: "Failed", icon: CircleAlert, style: "text-destructive" },
 };
 
+const HOUR = 3_600_000;
+
 /** Asked, waiting, then what happened: like tracking a parcel. */
-function Stages({ asked, stage }: { asked: number; stage: Stage }) {
+function Stages({ asked, perMonth, stage }: { asked: number; perMonth: number; stage: Stage }) {
   const waiting = stage.name === "waiting";
   const still = stage.name === "still";
   const steps = [
@@ -49,7 +51,9 @@ function Stages({ asked, stage }: { asked: number; stage: Stage }) {
         <span aria-hidden className="absolute top-4 right-1/6 left-1/6 h-0.5 bg-border" />
         <span
           aria-hidden
-          className={cn("absolute top-4 left-1/6 h-0.5 bg-current", waiting ? "w-1/3" : "w-2/3")}
+          className="absolute top-4 left-1/6 h-0.5 bg-current"
+          // Creeps towards the answer while they stay quiet.
+          style={{ width: `${((1 + (stage.name === "waiting" ? Math.min(stage.progress, 1) : 1)) / 3) * 100}%` }}
         />
         {steps.map(({ label, icon: Icon, done, current }, i) => (
           <li key={i} aria-current={current ? "step" : undefined} className="relative">
@@ -60,9 +64,9 @@ function Stages({ asked, stage }: { asked: number; stage: Stage }) {
                 !done
                   ? "bg-muted text-muted-foreground"
                   : !current
-                    ? "bg-card-foreground text-card"
+                    ? "bg-muted-foreground text-card"
                     : waiting
-                      ? "bg-sun text-[#14204a]"
+                      ? "bg-sun text-ink"
                       : still
                         ? "bg-post text-white"
                         : "bg-keep text-white",
@@ -81,10 +85,14 @@ function Stages({ asked, stage }: { asked: number; stage: Stage }) {
         {stage.name === "waiting"
           ? stage.due
             ? "Check your new emails to find out"
-            : `We'll know by ${formatDate(stage.by)}`
+            : `We'll know ${formatBy(stage.by)}`
           : stage.name === "still"
             ? `Emailed again ${formatDate(stage.lastEmail)}`
             : `No emails since ${formatDate(stage.since)}`}
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Usually {describePace(perMonth)}
+        {stage.name === "waiting" && stage.quiet >= HOUR && ` · quiet for ${formatSpan(stage.quiet)}`}
       </p>
     </div>
   );
@@ -94,7 +102,7 @@ function Stages({ asked, stage }: { asked: number; stage: Stage }) {
 function NewAddressFlag({ name, found: { item, list } }: { name: string; found: NewAddress }) {
   const { update, setView } = usePicks();
   return (
-    <div className="rounded-md bg-sun p-3 text-[#14204a]">
+    <div className="rounded-md bg-sun p-3 text-ink">
       <p className="flex gap-2 text-sm font-semibold">
         <MailWarning aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span className="min-w-0">
@@ -105,7 +113,7 @@ function NewAddressFlag({ name, found: { item, list } }: { name: string; found: 
       <div className="mt-2.5 flex flex-wrap gap-2">
         {canLeave(list) && (
           <Button
-            className="bg-white hover:bg-white/80"
+            className="bg-paper/60 text-ink hover:bg-paper/80"
             onClick={() => {
               update((picks) => ({ ...picks, selected: new Set([...picks.selected, list.id]) }));
               setView("review");
@@ -115,7 +123,7 @@ function NewAddressFlag({ name, found: { item, list } }: { name: string; found: 
             <span className="sr-only"> {list.address}</span>
           </Button>
         )}
-        <Button className="bg-white hover:bg-white/80" onClick={() => update((picks) => setKept(picks, item, true))}>
+        <Button className="bg-paper/60 text-ink hover:bg-paper/80" onClick={() => update((picks) => setKept(picks, item, true))}>
           <Heart aria-hidden /> Keep
           <span className="sr-only"> {list.address}</span>
         </Button>
@@ -147,12 +155,12 @@ export function JobCard({ job, stage, found }: { job: Job; stage?: Stage; found?
       <div className="flex items-center gap-3">
         <SenderLogo name={sender.name} domain={logoDomain(sender.key)} />
         <div className="min-w-0 flex-1">
-          <p className="text-lg leading-tight font-extrabold break-words">{sender.name}</p>
+          <p className="leading-tight font-semibold break-words">{sender.name}</p>
           <p className="text-sm break-all text-muted-foreground">{list.address}</p>
         </div>
       </div>
       {stage ? (
-        <Stages asked={job.at} stage={stage} />
+        <Stages asked={job.at} perMonth={list.perMonth} stage={stage} />
       ) : (
         <p className={cn("flex items-center gap-1.5 text-sm font-semibold", style)}>
           <Icon aria-hidden className={cn("size-4 shrink-0", status === "sending" && "animate-spin")} />
@@ -207,9 +215,9 @@ export function JobGroup({
 }) {
   if (jobs.length === 0) return null;
   return (
-    <section className="mb-7">
-      <div className="flex min-h-11 flex-wrap items-center gap-3">
-        <h2 className="display text-3xl">
+    <section className="mb-8">
+      <div className="flex min-h-9 flex-wrap items-center gap-3">
+        <h2 className="display text-xl">
           {title} <span className="tabular-nums">({jobs.length})</span>
         </h2>
         {action}

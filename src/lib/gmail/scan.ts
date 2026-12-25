@@ -43,6 +43,8 @@ export interface ScanEvents {
   /** How many different emails have been found while listing the mailbox. */
   onListing: (found: number) => void;
   onTotal: (totals: ScanTotals) => void;
+  /** Every email in each place, newest first, before any is read. */
+  onListed?: (lists: Record<string, string[]>) => void;
   /** One email checked. `email` is null if it isn't from a subscription. */
   onChecked: (id: string, email: EmailRecord | null, wroteTo: string[]) => void;
 }
@@ -55,12 +57,32 @@ export interface Coverage {
   caughtUp: boolean;
   /** There was no earlier point to join up with, and older emails are left. */
   restarted: boolean;
+  /** Everything that arrived since this moment has been checked. Infinity if that isn't known. */
+  reach: number;
   tops: Tops;
 }
 
 const TOPS = 20;
+/** How many dates to compare, so one email with a wrong date can't stretch the reach. */
+const EDGE = 5;
 
-export function coverageOf(lists: Record<string, string[]>, checked: ReadonlySet<string>, before: Tops = {}): Coverage {
+function reachOf(ids: string[], checked: ReadonlySet<string>, dateOf: (id: string) => number | null): number {
+  const end = ids.findIndex((id) => !checked.has(id));
+  if (end < 0) return 0;
+  const dates: number[] = [];
+  for (let i = end - 1; i >= 0 && dates.length < EDGE; i--) {
+    const date = dateOf(ids[i]);
+    if (date !== null) dates.push(date);
+  }
+  return dates.length > 0 ? Math.max(...dates) : Infinity;
+}
+
+export function coverageOf(
+  lists: Record<string, string[]>,
+  checked: ReadonlySet<string>,
+  before: Tops = {},
+  dateOf: (id: string) => number | null = () => null,
+): Coverage {
   let caughtUp = true;
   let restarted = false;
   for (const [label, ids] of Object.entries(lists)) {
@@ -71,7 +93,8 @@ export function coverageOf(lists: Record<string, string[]>, checked: ReadonlySet
     else restarted ||= !done(ids);
   }
   const tops = Object.fromEntries(Object.entries(lists).map(([label, ids]) => [label, ids.slice(0, TOPS)]));
-  return { caughtUp, restarted, tops };
+  const reach = Math.max(0, ...Object.values(lists).map((ids) => reachOf(ids, checked, dateOf)));
+  return { caughtUp, restarted, reach, tops };
 }
 
 interface Message {
@@ -181,15 +204,13 @@ export interface ScanOptions {
   seen: ReadonlySet<string>;
   /** The most received emails to check. */
   limit: number;
-  /** From the last time everything new was checked. */
-  tops?: Tops;
 }
 
 export async function scanMailbox(
   context: GmailContext,
-  { includePersonal, seen, limit, tops }: ScanOptions,
+  { includePersonal, seen, limit }: ScanOptions,
   events: ScanEvents,
-): Promise<Coverage> {
+): Promise<void> {
   const labels = includePersonal ? [...TABS, "INBOX"] : TABS;
   const mailbox = new Set<string>();
   const onPage = (ids: string[]) => {
@@ -200,6 +221,7 @@ export async function scanMailbox(
     includePersonal ? listIds(context, "SENT", SENT_LIMIT) : [],
     ...labels.map((label) => listIds(context, label, LIST_LIMIT, onPage)),
   ]);
+  events.onListed?.(Object.fromEntries(labels.map((label, i) => [label, received[i]])));
   const isNew = (id: string) => !seen.has(id);
   // Lists are newest first, so mail that arrived since last time comes before older mail.
   const receivedIds = takeTurns(received.map((ids) => ids.filter(isNew)), limit);
@@ -229,9 +251,4 @@ export async function scanMailbox(
     }
   };
   await Promise.all(Array.from({ length: WORKERS }, work));
-  return coverageOf(
-    Object.fromEntries(labels.map((label, i) => [label, received[i]])),
-    new Set([...seen, ...receivedIds]),
-    tops,
-  );
 }

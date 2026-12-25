@@ -14,7 +14,7 @@ import {
 import { ScanError, type ScanProblem } from "@/lib/gmail/api";
 import { PauseGate } from "@/lib/gmail/pause";
 import { RateLimiter } from "@/lib/gmail/rate-limit";
-import { BATCH, scanMailbox, type EmailRecord } from "@/lib/gmail/scan";
+import { BATCH, coverageOf, scanMailbox, type EmailRecord, type Tops } from "@/lib/gmail/scan";
 import { notify } from "@/lib/notify";
 import {
   clearEverything,
@@ -122,6 +122,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
   const running = useRef<AbortController | null>(null);
   const gate = useRef<PauseGate>(null);
   const seen = useRef(new Set<string>());
+  const dates = useRef(new Map<string, number | null>());
   const personal = useRef(false);
   // Where the current run is, so stopping or reloading never loses the place.
   const progress = useRef<Unfinished | null>(null);
@@ -167,13 +168,18 @@ export function ScanProvider({ children }: { children: ReactNode }) {
       let before = 0;
       let checkedInScan = 0;
       const wroteTo = new Set<string>();
+      // How far back everything is checked. Worked out as the scan goes, because
+      // a big mailbox can take hours and new emails are always read first.
+      let coverage: (() => (Covered & { tops: Tops }) | null) | null = null;
       const flush = () => {
         lastFlush = Date.now();
         if (running.current !== controller || ids.length === 0) return;
         const [newIds, newEmails, newAddresses] = [ids, found, addresses];
         [ids, found, addresses] = [[], [], []];
         for (const id of newIds) seen.current.add(id);
+        for (const email of newEmails) dates.current.set(email.id, email.date);
         for (const address of newAddresses) wroteTo.add(address);
+        const covered = coverage?.() ?? null;
         checkedInScan += newIds.length;
         const checkedEver = before + received;
         progress.current = { left: left === null ? null : Math.max(left - received, 0), done: done + checkedInScan };
@@ -185,12 +191,14 @@ export function ScanProvider({ children }: { children: ReactNode }) {
             checkedEver,
             records: newEmails.length ? [...s.records, ...newEmails] : s.records,
             wroteTo: all,
+            covered: covered ? { from: covered.from, at: covered.at } : s.covered,
           };
         });
         void saveChecked(newIds, newEmails, {
           checked: checkedEver,
           wroteTo: [...wroteTo],
           unfinished: { ...progress.current, stopped: stopped.current },
+          ...(covered && { covered }),
         });
       };
 
@@ -201,7 +209,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
         // Saved before listing starts, so a reload during it carries on too.
         void saveFacts({ includePersonal, unfinished: { ...progress.current!, stopped: stopped.current } });
         const startedAt = Date.now();
-        const { caughtUp, restarted, tops } = await scanMailbox(
+        await scanMailbox(
           {
             getToken,
             limiter,
@@ -209,9 +217,22 @@ export function ScanProvider({ children }: { children: ReactNode }) {
             signal,
             onWaiting: (waiting) => update((s) => (s.waiting === waiting ? s : { ...s, waiting })),
           },
-          { includePersonal, seen: new Set(seen.current), limit, tops: facts.covered?.tops },
+          { includePersonal, seen: new Set(seen.current), limit },
           {
             onListing: (listed) => update((s) => ({ ...s, listed })),
+            onListed: (lists) => {
+              coverage = () => {
+                const { caughtUp, restarted, reach, tops } = coverageOf(
+                  lists,
+                  seen.current,
+                  facts.covered?.tops,
+                  (id) => dates.current.get(id) ?? null,
+                );
+                if (!caughtUp) return null;
+                const from = Math.min(reach, restarted ? startedAt : (facts.covered?.from ?? startedAt));
+                return { from, at: startedAt, tops };
+              };
+            },
             onTotal: ({ batch, mailbox, before: earlier }) => {
               before = earlier;
               update((s) => ({ ...s, total: done + batch, mailbox, checkedEver: earlier }));
@@ -228,11 +249,13 @@ export function ScanProvider({ children }: { children: ReactNode }) {
             },
           },
         );
-        if (!caughtUp || running.current !== controller) return;
-        flush(); // the last emails must be saved before saying they were checked
-        const covered = { from: restarted ? startedAt : (facts.covered?.from ?? 0), at: startedAt };
-        void saveFacts({ covered: { ...covered, tops } });
-        update((s) => ({ ...s, covered }));
+        if (running.current !== controller) return;
+        flush();
+        // Nothing new to read is also an answer.
+        const covered = coverage?.();
+        if (!covered) return;
+        void saveFacts({ covered });
+        update((s) => ({ ...s, covered: { from: covered.from, at: covered.at } }));
       };
 
       alone(signal, work).then(
@@ -280,6 +303,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
       const [emails, ids] = await Promise.all([readEmails(), readSeen()]);
       if (!current) return;
       seen.current = new Set(ids);
+      dates.current = new Map(emails.map(({ id, date }) => [id, date]));
       personal.current = facts.includePersonal ?? false;
       const { unfinished } = facts;
       setScan((s) => ({

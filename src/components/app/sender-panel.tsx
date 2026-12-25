@@ -38,16 +38,16 @@ function WeeklyChart({ item }: { item: Subscription }) {
       <div
         role="img"
         aria-label={`Emails per week over 12 weeks, oldest first: ${weeks.join(", ")}`}
-        className="mt-2 flex h-24 items-end border-b-2 border-current"
+        className="mt-2 flex h-24 items-end "
         onPointerLeave={() => setAt(null)}
       >
         {weeks.map((count, i) => (
           <span key={i} className="flex h-full flex-1 items-end px-0.5" onPointerEnter={() => setAt(i)}>
             <span
-              className="w-full transition-opacity"
+              className="w-full rounded-t-sm transition-opacity"
               style={{
                 height: count ? `${Math.max((count / most) * 100, 4)}%` : 0,
-                background: `var(--${item.category})`,
+                background: `color-mix(in srgb, var(--${item.category}) 80%, var(--ink))`,
                 opacity: at === null || at === i ? 1 : 0.45,
               }}
             />
@@ -65,8 +65,8 @@ function WeeklyChart({ item }: { item: Subscription }) {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex min-w-0 flex-col-reverse justify-end">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="display truncate text-4xl tabular-nums">{value}</dd>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="display truncate text-2xl tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -89,15 +89,15 @@ export function SenderPanel({ item, onClose }: { item: Subscription; onClose: ()
     <aside
       aria-label="Sender details"
       onKeyDown={(event) => event.key === "Escape" && onClose()}
-      className="slide-in fixed right-0 bottom-0 z-40 flex w-full flex-col gap-5 overflow-y-auto overscroll-contain bg-card px-6 pb-8 text-card-foreground shadow-[-8px_0_30px_rgb(6_14_48/0.4)] max-sm:top-24 max-sm:rounded-t-xl sm:top-16 sm:w-104"
+      className="slide-in fixed right-0 bottom-0 z-40 flex w-full flex-col gap-5 overflow-y-auto overscroll-contain bg-card px-5 pb-8 text-card-foreground shadow-float max-sm:top-24 max-sm:rounded-t-xl sm:top-14 sm:w-96"
     >
       <span aria-hidden className="airmail -mx-6 h-3 shrink-0" />
       <div className="flex items-center gap-4">
-        <span className="size-20 shrink-0">
+        <span className="size-16 shrink-0">
           <MiniStamp name={item.name} senderKey={item.key} spam={item.spam} category={item.category} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 ref={heading} tabIndex={-1} className="text-2xl leading-tight font-extrabold break-words outline-none!">
+          <h2 ref={heading} tabIndex={-1} className="text-xl leading-tight font-semibold break-words outline-none!">
             {item.name}
           </h2>
           <p className="text-muted-foreground">{left ? "Unsubscribed" : verdict(item)}</p>

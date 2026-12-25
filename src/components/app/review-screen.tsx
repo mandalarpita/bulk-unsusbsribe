@@ -10,6 +10,7 @@ import { canLeave, type MailingList, type Subscription } from "@/lib/subscriptio
 import { Heading } from "./heading";
 import { useLeave } from "./leave-provider";
 import { usePicks } from "./pick-provider";
+import { ScrollArea } from "./scroll-area";
 import { MiniStamp } from "./stamp";
 import { number, plural, SpamWarning } from "./subscription-details";
 
@@ -64,22 +65,22 @@ export function ReviewScreen({ subscriptions }: { subscriptions: Subscription[] 
   return (
     <>
       <Heading>Unsubscribe from {plural(chosen.length, "sender")}?</Heading>
-      <div className="grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div>
+      <div className="grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] panes:min-h-0 panes:grid-rows-[minmax(0,1fr)]">
+        <ScrollArea name="review" className="panes:self-stretch panes:[--after:1rem]">
           <Group title="Sent for you" chosen={automatic} />
           <Group title="You finish these" chosen={manual} />
-        </div>
+        </ScrollArea>
         {/* The envelope everything goes out in. On a phone only the buttons stay in view. */}
         <section
           aria-label="Summary"
-          className="overflow-hidden rounded-lg bg-card text-card-foreground shadow-[0_6px_20px_rgb(6_14_48/0.4)] max-lg:sticky max-lg:bottom-3 max-lg:z-10 lg:sticky lg:top-22"
+          className="overflow-hidden rounded-lg bg-card text-card-foreground shadow-float max-lg:sticky max-lg:bottom-3 max-lg:z-10 lg:sticky lg:top-22"
         >
           <div aria-hidden className="airmail h-3" />
-          <div className="grid gap-4 p-5 max-lg:p-3">
+          <div className="grid gap-4 p-5 max-lg:p-4">
             {fewer >= 1 && (
               <p className="max-lg:hidden">
                 <span className="font-semibold">About</span>
-                <span className="display my-1 block text-8xl tabular-nums">{number(fewer)}</span>
+                <span className="display my-1 block text-6xl tabular-nums">{number(fewer)}</span>
                 <span className="font-semibold">fewer emails a month</span>
               </p>
             )}
@@ -114,19 +115,19 @@ function Group({ title, chosen }: { title: string; chosen: Chosen[] }) {
   const { update } = usePicks();
   if (chosen.length === 0) return null;
   return (
-    <section className="mb-7">
-      <h2 className="display text-3xl">
+    <section className="mb-8">
+      <h2 className="display flex min-h-9 items-center gap-1 text-xl">
         {title} <span className="tabular-nums">({chosen.length})</span>
       </h2>
-      <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-3">
+      <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-3">
         {chosen.map(({ item, lists }) => (
-          <li key={item.key} className="rounded-lg bg-card p-3 text-card-foreground">
+          <li key={item.key} className="rounded-lg bg-card p-4 text-card-foreground">
             <div className="flex items-center gap-3">
               <span className="size-16 shrink-0">
                 <MiniStamp name={item.name} senderKey={item.key} spam={item.spam} category={item.category} />
               </span>
               <div className="min-w-0">
-                <p className="text-lg leading-tight font-extrabold break-words">{item.name}</p>
+                <p className="leading-tight font-semibold break-words">{item.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {plural(lists.reduce((sum, list) => sum + list.count, 0), "email")} so far
                 </p>
@@ -153,6 +154,7 @@ function Group({ title, chosen }: { title: string; chosen: Chosen[] }) {
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="-mr-2.5"
                     aria-label={`Don't leave ${item.name}, ${list.address}`}
                     onClick={() => {
                       play("lift");

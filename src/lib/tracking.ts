@@ -1,5 +1,5 @@
 import type { UnsubscribeMethod } from "./unsubscribe";
-import { stillEmailing, GRACE, type MailingList, type Subscription } from "./subscriptions";
+import { GRACE, stillEmailing, type MailingList, type Subscription } from "./subscriptions";
 
 /** Every email that arrived between these two times has been checked. */
 export interface Covered {
@@ -8,8 +8,12 @@ export interface Covered {
 }
 
 export type Stage =
-  /** `due` means enough time has passed, but newer emails haven't been checked. */
-  | { name: "waiting"; by: number; due: boolean }
+  /**
+   * `due` means enough time has passed, but newer emails haven't been checked.
+   * `quiet` is how long nothing has come, as far as was checked, and `progress`
+   * is how much of the needed silence that is, from 0 to 1.
+   */
+  | { name: "waiting"; by: number; due: boolean; quiet: number; progress: number }
   | { name: "stopped"; since: number }
   /** `method` is their newest unsubscribe link, since older ones may have expired. */
   | { name: "still"; lastEmail: number; method: UnsubscribeMethod };
@@ -21,6 +25,8 @@ export interface Asked {
   at: number;
   /** Set once the sender was seen to have stopped, so starting over doesn't lose it. */
   stopped?: boolean;
+  /** Their last sign of life when that was decided. An email after it reopens the question. */
+  quietSince?: number;
 }
 
 export interface NewAddress {
@@ -35,18 +41,22 @@ export interface Tracked {
 }
 
 const DAY = 86_400_000;
-const MIN_QUIET = 7 * DAY;
+const MIN_QUIET = DAY;
 const MAX_QUIET = 60 * DAY;
+/** How many of their latest emails show how irregular they are. */
+const RECENT = 20;
 
-/** Three times their usual gap: long enough that silence isn't just a quiet spell. */
-function quietTime(perMonth: number): number {
-  const gap = perMonth > 0 ? (30.4 / perMonth) * DAY : Infinity;
-  return Math.min(Math.max(gap * 3, MIN_QUIET), MAX_QUIET);
+/**
+ * How long silence has to last before it means something: a day for someone who
+ * writes several times a day, a month for someone who writes twice a month.
+ * Twice their usual gap, or their longest recent one if that's longer.
+ */
+export function quietTime(perMonth: number, dates: number[] = []): number {
+  const usual = perMonth > 0 ? (30.4 / perMonth) * DAY : Infinity;
+  const recent = [...dates].sort((a, b) => a - b).slice(-RECENT);
+  const longest = Math.max(0, ...recent.slice(1).map((date, i) => date - recent[i]));
+  return Math.min(Math.max(usual * 2, longest, MIN_QUIET), MAX_QUIET);
 }
-
-/** When silence starts to mean they stopped. */
-export const knowBy = (asked: Asked, covered: Covered | null) =>
-  Math.max(asked.at, covered?.from ?? 0) + GRACE + quietTime(asked.list.perMonth);
 
 export function trackRequests(
   asked: Asked[],
@@ -78,13 +88,22 @@ export function trackRequests(
       null,
     );
     const last = newest?.lastReceived ?? null;
-    const by = knowBy(request, covered);
+    // The silence starts at their last email, or when we asked. It can't start in a stretch nobody checked.
+    const silent = Math.max(at, last ?? 0);
+    const start = Math.max(silent, covered?.from ?? 0);
+    const before = (item?.emails ?? []).flatMap(({ address, date }) =>
+      address === list.address && date !== null && date <= at ? [date] : [],
+    );
+    const needed = quietTime(list.perMonth, before);
+    const by = start + needed;
+    const known = request.stopped && (last === null || last <= (request.quietSince ?? at + GRACE));
     if (newest && last !== null && stillEmailing(at, last)) {
       stages.set(list.id, { name: "still", lastEmail: last, method: newest.method });
-    } else if (request.stopped || (covered && covered.at >= by)) {
-      stages.set(list.id, { name: "stopped", since: Math.max(at, last ?? 0) });
+    } else if (known || (covered && covered.at >= by)) {
+      stages.set(list.id, { name: "stopped", since: known ? Math.max(silent, request.quietSince ?? 0) : silent });
     } else {
-      stages.set(list.id, { name: "waiting", by, due: now >= by });
+      const quiet = Math.max((covered?.at ?? 0) - start, 0);
+      stages.set(list.id, { name: "waiting", by, due: now >= by, quiet, progress: quiet / needed });
     }
 
     const addresses = new Set(asked.filter((other) => other.sender.key === sender.key).map((other) => other.list.address));

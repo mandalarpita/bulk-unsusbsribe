@@ -67,10 +67,14 @@ Nothing is sent until you confirm the list.
 
 ### How do I know they stopped?
 
-The Unsubscribed page follows every request. A sender counts as **Stopped** only after 5 days to act, plus three
-times their usual gap between emails (at least 7 days, at most 60), and only once you've checked your emails up to
-that day. If they write again, they move to **Still emailing**. If the same company writes from an address you never
-asked, its card says so. The app has no server, so nothing is checked while it's closed.
+The Unsubscribed page follows every request, at each sender's own pace. Silence counts once it lasts twice their
+usual gap between emails, or their longest recent gap if that's longer: about a day for someone who writes several
+times a day, a month for someone who writes twice a month (at least 1 day, at most 60). Each card shows how often
+they usually write, how long they've been quiet, and when you'll know.
+
+A sender only counts as **Stopped** once you've checked your emails up to that moment. If they write again more than
+5 days after you asked, they move to **Still emailing**. If the same company writes from an address you never asked,
+its card says so. The app has no server, so nothing is checked while it's closed.
 
 ### Why do I need my own Google client ID?
 
@@ -94,8 +98,9 @@ The full policy is in the app, under Privacy.
 
 ## Remove it
 
-1. Press **Clear my stats** if you've unsubscribed from anything, then **Disconnect** in the
-   menu on your photo. This deletes your results and asks Google to remove the app's access.
+1. If you want a copy first, press **Download my data** in the menu on your photo. Then press **Disconnect**
+   there. This deletes your results and asks Google to remove the app's access. Clearing the site's data in your
+   browser removes the last totals and settings.
 2. Delete this folder, and `.bulk-unsubscribe` in your home folder, which holds your Google key.
 3. If you like, delete the project you made in [Google Cloud](https://console.cloud.google.com/cloud-resource-manager).
 

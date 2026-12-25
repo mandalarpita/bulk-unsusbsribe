@@ -4,22 +4,72 @@ import type { ReactNode } from "react";
 
 import { Heading } from "@/components/app/heading";
 import { PageContents } from "@/components/app/page-contents";
+import { ScrollArea } from "@/components/app/scroll-area";
 import { CONNECTIONS_URL, ExternalLink } from "@/components/app/site-chrome";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = { title: "Privacy" };
 
 /** Change this whenever the policy changes. */
-const UPDATED = "December 23, 2026";
+const UPDATED = "December 24, 2026";
 
 const SECTIONS = [
-  { id: "reads", title: "What it reads" },
-  { id: "saved", title: "What is saved" },
-  { id: "shared", title: "Who it talks to" },
-  { id: "remove", title: "Remove everything" },
-  { id: "faq", title: "FAQ" },
-  { id: "contact", title: "Contact" },
+  { id: "reads", label: "What it reads", title: "What information does the app read?" },
+  { id: "use", label: "How it’s used", title: "How is your information used?" },
+  { id: "shared", label: "Who it’s shared with", title: "Who is your information shared with?" },
+  { id: "cookies", label: "Cookies", title: "Does the app use cookies or trackers?" },
+  { id: "google", label: "Google sign-in", title: "How does signing in with Google work?" },
+  { id: "transfers", label: "Other countries", title: "Is your information sent to other countries?" },
+  { id: "saved", label: "What is saved", title: "What is saved, and for how long?" },
+  { id: "children", label: "Children", title: "Does the app collect information from children?" },
+  { id: "rights", label: "Your rights", title: "What are your privacy rights?" },
+  { id: "tracking", label: "Do Not Track", title: "What about Do Not Track?" },
+  { id: "updates", label: "Changes", title: "Will this notice change?" },
+  { id: "remove", label: "Copy or delete", title: "How can you get a copy, or delete everything?" },
+  { id: "faq", label: "Common questions", title: "Common questions" },
+  { id: "contact", label: "Contact", title: "How can you contact us?" },
 ] as const;
+
+/** The list at the side, with short names. */
+const CONTENTS = [
+  { id: "summary", title: "Key points" },
+  ...SECTIONS.map(({ id, label }) => ({ id, title: label })),
+];
+
+type SectionId = (typeof SECTIONS)[number]["id"];
+
+const KEY_POINTS: { question: string; answer: string; id: SectionId; more: string }[] = [
+  {
+    question: "What does the app read?",
+    answer: "Details of your emails, such as the sender, subject and date. Never the text or attachments.",
+    id: "reads",
+    more: "what it reads",
+  },
+  {
+    question: "Do we receive any of it?",
+    answer: "No. The app runs on your computer, and we have no server.",
+    id: "use",
+    more: "how it’s used",
+  },
+  {
+    question: "Who else sees something?",
+    answer: "Google, the websites of senders whose logos are shown, and the senders you choose to leave.",
+    id: "shared",
+    more: "who it’s shared with",
+  },
+  {
+    question: "Are there ads or trackers?",
+    answer: "No.",
+    id: "cookies",
+    more: "cookies",
+  },
+  {
+    question: "Can you delete everything?",
+    answer: "Yes, at any time. You can also download a copy.",
+    id: "remove",
+    more: "copying and deleting",
+  },
+];
 
 const SAVED: { what: string; about: ReactNode; ends: string }[] = [
   {
@@ -29,13 +79,13 @@ const SAVED: { what: string; about: ReactNode; ends: string }[] = [
   },
   {
     what: "Your results",
-    about: "In this browser: the email details above, your choices, and the senders you’ve left.",
+    about: "In this browser: the email details the app read, your choices, and the senders you’ve left.",
     ends: "Disconnect",
   },
   {
     what: "Totals and settings",
     about: "Such as how many senders you left, and whether sounds or notifications are on. No names or addresses.",
-    ends: "“Clear my stats” for totals; clear this site’s browser data for settings",
+    ends: "Clear this site’s data in your browser",
   },
   {
     what: "Sender logos",
@@ -57,7 +107,7 @@ const TALKS_TO: { who: string; when: string; sees: string }[] = [
   {
     who: "Google",
     when: "When you connect and scan",
-    sees: "That this app is reading the details listed above",
+    sees: "That this app is reading your email details",
   },
   {
     who: "Senders’ websites",
@@ -91,6 +141,11 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
     answer: "No. We never receive it, so there’s nothing to sell or share.",
   },
   {
+    question: "Can I get a copy of my data?",
+    answer:
+      "Yes. Press “Download my data” in the menu on your photo. You get a spreadsheet of your senders, your choices and your unsubscribe requests. It’s made on this computer and isn’t sent anywhere.",
+  },
+  {
     question: "Does it use AI?",
     answer: "No. Suggestions come from simple rules that run on your computer.",
   },
@@ -109,210 +164,238 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   },
 ];
 
-function Code({ children }: { children: ReactNode }) {
-  return <code className="font-mono text-sm break-all">{children}</code>;
+const BLOCK = "scroll-mt-19 panes:scroll-mt-3 space-y-4 rounded-lg bg-card p-4 text-card-foreground sm:p-5";
+const LINK = "font-semibold underline underline-offset-4";
+
+function Jump({ to, children }: { to: SectionId; children: ReactNode }) {
+  return (
+    <a href={`#${to}`} className={LINK}>
+      {children}
+    </a>
+  );
 }
 
-function Section({ id, children }: { id: (typeof SECTIONS)[number]["id"]; children: ReactNode }) {
+function Section({ id, short, children }: { id: SectionId; short?: string; children?: ReactNode }) {
+  const at = SECTIONS.findIndex((section) => section.id === id);
   return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      className="scroll-mt-22 overflow-hidden rounded-lg bg-card text-card-foreground"
-    >
-      <h2 id={`${id}-title`} className="display px-5 pt-6 pb-4 text-4xl sm:px-7">
-        {SECTIONS.find((section) => section.id === id)?.title}
+    <section id={id} aria-labelledby={`${id}-title`} className={BLOCK}>
+      <h2 id={`${id}-title`} className="display text-xl">
+        {at + 1}. {SECTIONS[at].title}
       </h2>
+      {short && (
+        <p>
+          <strong>In short:</strong> <em>{short}</em>
+        </p>
+      )}
       {children}
     </section>
   );
 }
 
-function Access({ title, items }: { title: string; items: string[] }) {
-  return (
-    <div>
-      <h3 className="text-lg font-bold">{title}</h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-5">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Fact({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-sm font-semibold text-muted-foreground">{name}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
-function ContactRow({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <li>
-      <h3 className="text-lg font-bold">{title}</h3>
-      {children}
-    </li>
-  );
+function List({ children }: { children: ReactNode }) {
+  return <ul className="list-[square] space-y-2 pl-5">{children}</ul>;
 }
 
 export default function PrivacyPage() {
   return (
-    <div className="w-full">
-      <Heading>Privacy</Heading>
-      <p className="max-w-3xl text-xl font-medium">
-        This app runs on your computer. We have no server, so we never receive your emails, senders or address. There are
-        no ads or trackers.
-      </p>
-      <p className="mt-3 mb-8">Last updated {UPDATED}</p>
+    <div className="flex w-full flex-1 flex-col panes:min-h-0">
+      <Heading>Privacy notice</Heading>
+      <p className="-mt-4 mb-6 text-sm">Runs on your computer. No server, ads or trackers.</p>
 
-      <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
-        <PageContents sections={SECTIONS} />
+      <div className="grid gap-4 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-7 panes:min-h-0 panes:flex-1 panes:grid-rows-[minmax(0,1fr)]">
+        <PageContents sections={CONTENTS} />
 
-        <div className="min-w-0 space-y-5">
-          <Section id="reads">
-            <div className="grid gap-4 px-5 sm:px-7 md:grid-cols-2">
-              <Access
-                title="It can see"
-                items={[
-                  "Sender, subject, date and mailing list",
-                  "Unsubscribe details",
-                  "Labels, such as unread or starred",
-                  "Your email address, Google name and photo",
-                ]}
-              />
-              <Access
-                title="It can’t"
-                items={[
-                  "Open the text of an email",
-                  "Open attachments",
-                  "Send, change or delete your emails",
-                  "See your Google password",
-                ]}
-              />
-            </div>
-            <p className="max-w-4xl px-5 pt-5 pb-6 leading-relaxed sm:px-7">
-              It checks Promotions, Updates, Forums and Social. If you choose to, it also checks your main inbox and who
-              your latest 500 sent emails went to. The Gmail permission is called <Code>gmail.metadata</Code>.
-            </p>
-          </Section>
+        <ScrollArea name="privacy" smooth className="panes:[--before:0.75rem]">
+          <article className="min-w-0 space-y-4 leading-relaxed">
+            <section id="summary" aria-labelledby="summary-title" className={BLOCK}>
+              <p className="text-sm font-semibold text-muted-foreground">Last updated {UPDATED}</p>
+              <p>
+                This notice explains what Bulk Unsubscribe (“the app”) does with your information when you use it. “We” means
+                the people who make the app. If you don’t agree with it, please don’t use the app.
+              </p>
+              <h2 id="summary-title" className="display pt-2 text-xl">
+                Summary of key points
+              </h2>
+              {KEY_POINTS.map(({ question, answer, id, more }) => (
+                <p key={id}>
+                  <strong>{question}</strong> {answer} Learn more about <Jump to={id}>{more}</Jump>.
+                </p>
+              ))}
+            </section>
 
-          <Section id="saved">
-            <p className="px-5 pb-5 sm:px-7">All of it stays on this computer.</p>
-            <ul>
-              {SAVED.map(({ what, about, ends }) => (
-                <li key={what} className="grid gap-x-8 gap-y-2 border-t px-5 py-4 sm:px-7 md:grid-cols-[3fr_2fr]">
-                  <div>
-                    <h3 className="text-lg font-bold">{what}</h3>
-                    <p>{about}</p>
-                  </div>
-                  <dl>
-                    <Fact name="How it’s removed">{ends}</Fact>
-                  </dl>
+            <Section id="reads" short="Details of your emails, once you connect Gmail. Never the text or attachments.">
+              <h3 className="font-semibold">Information you let the app read</h3>
+              <List>
+                <li>The sender, subject, date and mailing list of each email it checks</li>
+                <li>The sender’s unsubscribe details</li>
+                <li>Labels, such as unread or starred</li>
+                <li>Your email address, and your Google name and photo</li>
+              </List>
+              <p>
+                It checks Promotions, Updates, Forums and Social. If you choose to, it also checks your main inbox and who
+                your latest 500 sent emails went to.
+              </p>
+              <h3 className="font-semibold">What the app can’t do</h3>
+              <List>
+                <li>Open the text of an email, or its attachments</li>
+                <li>Send, change or delete your emails</li>
+                <li>See your Google password</li>
+              </List>
+              <h3 className="font-semibold">Sensitive information</h3>
+              <p>
+                Sender names and subjects can hint at private things, such as your bank or your health. We never receive them.
+              </p>
+              <h3 className="font-semibold">Information collected automatically</h3>
+              <p>None. We don’t collect your internet address, your device details or how you use the app.</p>
+            </Section>
+
+            <Section id="use" short="Only to help you unsubscribe, and only on your computer.">
+              <p>The app uses your information to:</p>
+              <List>
+                <li>List who emails you, and how often</li>
+                <li>Suggest who to leave and who to keep, using simple rules</li>
+                <li>Show senders’ logos</li>
+                <li>Ask a sender to stop, after you confirm</li>
+                <li>Check whether they stopped</li>
+              </List>
+              <p>It isn’t used for ads, sold, or used to train AI.</p>
+            </Section>
+
+            <Section id="shared" short="Only the three below, and only what each one needs.">
+              <List>
+                {TALKS_TO.map(({ who, when, sees }) => (
+                  <li key={who}>
+                    <strong>{who}.</strong> {when}. What they see: {sees.charAt(0).toLowerCase() + sees.slice(1)}.
+                  </li>
+                ))}
+              </List>
+              <p>
+                We have no advertisers, business partners or other companies to share it with. Pages you open yourself follow
+                their own privacy policies.
+              </p>
+            </Section>
+
+            <Section id="cookies" short="Two cookies, both for connecting to Google. No trackers.">
+              <List>
+                <li>
+                  <strong>Google connection.</strong> Keeps you connected, for up to a year.
                 </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section id="shared">
-            <ul className="grid gap-4 px-5 sm:px-7 md:grid-cols-3">
-              {TALKS_TO.map(({ who, when, sees }) => (
-                <li key={who}>
-                  <h3 className="text-lg font-bold">{who}</h3>
-                  <dl className="mt-2 space-y-2">
-                    <Fact name="When">{when}</Fact>
-                    <Fact name="What they see">{sees}</Fact>
-                  </dl>
+                <li>
+                  <strong>Signing in.</strong> Used while you’re on Google’s sign-in page, for up to 10 minutes.
                 </li>
-              ))}
-            </ul>
-            <p className="px-5 pt-5 pb-6 sm:px-7">
-              Nobody else. Pages you open yourself follow their own privacy policies.
-            </p>
-          </Section>
+              </List>
+              <p>
+                Both are encrypted, and page scripts can’t read them. Your results and settings are kept in your browser’s
+                own storage. See <Jump to="saved">what is saved</Jump>.
+              </p>
+            </Section>
 
-          <Section id="remove">
-            <ol className="grid gap-x-8 gap-y-5 px-5 pb-7 sm:px-7 md:grid-cols-3">
-              {[
-                {
-                  title: "Clear your stats",
-                  text: "If you’ve unsubscribed from anything, press “Clear my stats” next to your totals.",
-                },
-                {
-                  title: "Disconnect",
-                  text: "It’s in the menu on your photo. This deletes the connection and your results, and asks Google to remove its access.",
-                },
-                {
-                  title: "Check with Google",
-                  text: (
-                    <>
-                      See which apps still have access in{" "}
-                      <ExternalLink href={CONNECTIONS_URL}>your Google Account</ExternalLink>.
-                    </>
-                  ),
-                },
-              ].map(({ title, text }, i) => (
-                <li key={title}>
-                  <h3 className="text-lg font-bold">
-                    {i + 1}. {title}
-                  </h3>
-                  <p>{text}</p>
+            <Section id="google" short="You sign in on Google’s own page, and choose what to allow.">
+              <p>
+                Google then gives the app your name, email address and photo, and lets it read the email details above. The
+                Gmail permission is called <code className="font-mono text-sm break-all">gmail.metadata</code>. You can take it
+                back at any time in <ExternalLink href={CONNECTIONS_URL}>your Google Account</ExternalLink>. What Google does
+                with your account is covered by Google’s own privacy policy.
+              </p>
+            </Section>
+
+            <Section id="transfers" short="Not by us. We have no servers in any country.">
+              <p>
+                Google, and the senders whose websites the app contacts, may be in other countries. They follow their own
+                privacy policies.
+              </p>
+            </Section>
+
+            <Section id="saved" short="It all stays on this computer until you remove it or it runs out.">
+              <List>
+                {SAVED.map(({ what, about, ends }) => (
+                  <li key={what}>
+                    <strong>{what}.</strong> {about} <span className="block">How it’s removed: {ends}.</span>
+                  </li>
+                ))}
+              </List>
+            </Section>
+
+            <Section id="children" short="No. We don’t collect information from anyone, of any age." />
+
+            <Section id="rights" short="You’re in control, because your information is on your computer.">
+              <p>
+                Depending on where you live, the law may let you see, correct, move or delete your information, or change your
+                mind about sharing it. We hold none of it, so you can do this yourself:
+              </p>
+              <List>
+                <li>
+                  <strong>See or move it.</strong> <Jump to="remove">Download a copy</Jump>.
                 </li>
-              ))}
-            </ol>
-          </Section>
+                <li>
+                  <strong>Delete it, or change your mind.</strong> <Jump to="remove">Disconnect</Jump>.
+                </li>
+                <li>
+                  <strong>Correct it.</strong> The details come from your Gmail, so scan again after they change.
+                </li>
+              </List>
+              <p>For information that Google or a sender holds, ask them.</p>
+            </Section>
 
-          <Section id="faq">
-            <dl className="grid gap-x-8 gap-y-6 px-5 pb-7 sm:px-7 md:grid-cols-2">
-              {QUESTIONS.map(({ question, answer }) => (
-                <div key={question}>
-                  <dt className="text-lg font-bold">{question}</dt>
-                  <dd className="leading-relaxed">{answer}</dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
+            <Section id="tracking" short="The app never tracks you, whether that browser setting is on or off." />
 
-          <Section id="contact">
-            <ul className="grid gap-x-8 gap-y-6 px-5 pb-7 sm:px-7 md:grid-cols-3">
-              <ContactRow title="Questions about this app">
-                {CONTACT_EMAIL ? (
-                  <>
-                    <p>
-                      Never send your Google client secret.
-                    </p>
-                    <a
-                      href={`mailto:${CONTACT_EMAIL}?subject=Bulk%20Unsubscribe`}
-                      className="font-semibold break-all underline underline-offset-4"
-                    >
-                      {CONTACT_EMAIL}
-                    </a>
-                  </>
-                ) : (
-                  <p>A contact address hasn&rsquo;t been added yet.</p>
-                )}
-              </ContactRow>
-              <ContactRow title="Your Google data">
-                <p>
-                  Google holds your emails and account. Manage this app&rsquo;s access in{" "}
+            <Section id="updates" short="Yes, if what the app does changes.">
+              <p>The date at the top shows when it last changed.</p>
+            </Section>
+
+            <Section id="remove" short="Use the menu on your photo. You don’t need to ask us.">
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>
+                  <strong>Download my data</strong> saves a spreadsheet of your senders, choices and unsubscribe requests.
+                </li>
+                <li>
+                  <strong>Disconnect</strong> deletes the connection and your results, and asks Google to remove the app’s
+                  access.
+                </li>
+                <li>
+                  <strong>Clear this site’s data</strong> in your browser’s settings to remove the last totals and settings.
+                  They hold no names or addresses.
+                </li>
+                <li>
+                  <strong>Check with Google.</strong> See which apps still have access in{" "}
                   <ExternalLink href={CONNECTIONS_URL}>your Google Account</ExternalLink>.
-                </p>
-              </ContactRow>
-              <ContactRow title="A sender who won’t stop">
+                </li>
+              </ol>
+            </Section>
+
+            <Section id="faq">
+              <dl className="space-y-4">
+                {QUESTIONS.map(({ question, answer }) => (
+                  <div key={question}>
+                    <dt className="font-semibold">{question}</dt>
+                    <dd>{answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+
+            <Section id="contact">
+              {CONTACT_EMAIL ? (
                 <p>
-                  Only the sender can take you off their list. See who is still emailing under{" "}
-                  <Link href="/unsubscribed" className="font-semibold underline underline-offset-4">
-                    Unsubscribed
-                  </Link>
-                  .
+                  Write to{" "}
+                  <a href={`mailto:${CONTACT_EMAIL}?subject=Bulk%20Unsubscribe`} className={`${LINK} break-all`}>
+                    {CONTACT_EMAIL}
+                  </a>
+                  . Never send your Google client secret.
                 </p>
-              </ContactRow>
-            </ul>
-          </Section>
-        </div>
+              ) : (
+                <p>A contact address hasn’t been added yet.</p>
+              )}
+              <p>
+                If a sender won’t stop, only they can take you off their list. See who is still emailing under{" "}
+                <Link href="/unsubscribed" className={LINK}>
+                  Unsubscribed
+                </Link>
+                .
+              </p>
+            </Section>
+          </article>
+        </ScrollArea>
       </div>
     </div>
   );

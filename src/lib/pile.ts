@@ -32,6 +32,14 @@ export function pieceSizes(
   });
 }
 
+/** Where a piece was when it landed in a zone, from the zone's top left corner. */
+export interface Landing {
+  x: number;
+  y: number;
+  width: number;
+  angle: number;
+}
+
 interface Piece extends PieceSize {
   body: Matter.Body;
   element: HTMLElement;
@@ -60,7 +68,7 @@ export class PileWorld {
   constructor(
     private box: HTMLElement,
     /** A piece was let go over, or thrown into, an element with `data-zone`. */
-    private onZone: (key: string, zone: string) => void,
+    private onZone: (key: string, zone: string, from: Landing) => void,
   ) {
     this.engine.gravity.scale = 0.0016;
   }
@@ -94,7 +102,7 @@ export class PileWorld {
         const x = width / 2 + along * Math.max(area.width - width, 0);
         const y = -height - fresh++ * 34;
         const body = Bodies.rectangle(x, y, width, height, {
-          angle: (along - 0.5) * 0.9,
+          angle: (along - 0.5) * 0.4,
           restitution: 0.22,
           friction: 0.55,
           frictionAir: 0.012,
@@ -241,10 +249,12 @@ export class PileWorld {
       const zone = under(piece);
       if (!zone) continue;
       piece.flying = 0;
+      const { position: at, angle } = piece.body;
+      const from = { x: at.x - zone.left, y: at.y - zone.top, width: piece.width, angle };
       // Whatever isn't taken out drops back in from above, clear of the zones.
       Body.setPosition(piece.body, { x: this.area.width / 2, y: -piece.height });
       Body.setVelocity(piece.body, { x: 0, y: 0 });
-      this.onZone(key, zone.element.dataset.zone!);
+      this.onZone(key, zone.element.dataset.zone!, from);
     }
   }
 }

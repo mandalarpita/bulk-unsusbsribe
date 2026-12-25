@@ -20,16 +20,15 @@ export function Workspace() {
   const { batch } = useLeave();
   const [setup, setSetup] = useState(LIST_SETUP);
 
-  // The list holds still while a scan runs, so a card never moves under the
-  // pointer. It catches up when it's opened, or when asked.
+  // The list grows while a scan runs. The other screens hold still, so what's
+  // being decided there doesn't change halfway.
   const [shown, setShown] = useState({ view, records: scan.records, wroteTo: scan.wroteTo });
-  const catchUp = () => setShown({ view, records: scan.records, wroteTo: scan.wroteTo });
-  if (shown.view !== view) {
-    // A new address flagged on the Unsubscribed page may not be in the held list yet.
-    if (view === "list" || (shown.view === "left" && view === "review")) catchUp();
-    else setShown({ ...shown, view });
-  } else if (shown.records.length === 0 && scan.records.length > 0) catchUp();
-  const subscriptions = useSubscriptions(shown.records, shown.wroteTo);
+  const live = view === "list";
+  if (shown.view !== view || (shown.records.length === 0 && scan.records.length > 0)) {
+    setShown({ view, records: scan.records, wroteTo: scan.wroteTo });
+  }
+  const { records, wroteTo } = live ? scan : shown;
+  const subscriptions = useSubscriptions(records, wroteTo);
 
   const scanFirst = view === "list" && scan.records.length === 0 && scan.status === "scanning";
   const screen = scanFirst ? "scan" : view;
@@ -60,8 +59,7 @@ export function Workspace() {
   return (
     <Dashboard
       subscriptions={subscriptions}
-      fresh={scan.records.length - shown.records.length}
-      onShowFresh={catchUp}
+      scanning={scan.status === "scanning"}
       setup={setup}
       onSetup={(change) => setSetup((now) => ({ ...now, ...change }))}
     />

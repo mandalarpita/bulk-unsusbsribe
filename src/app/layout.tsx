@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 
 import { LeaveProvider } from "@/components/app/leave-provider";
+import { NotifyOffer } from "@/components/app/notify-offer";
 import { PickProvider } from "@/components/app/pick-provider";
 import { ScanProvider } from "@/components/app/scan-provider";
 import { SessionProvider } from "@/components/app/session-provider";
@@ -17,8 +18,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#1b41b4" },
-    { media: "(prefers-color-scheme: dark)", color: "#091130" },
+    { media: "(prefers-color-scheme: light)", color: "#eef1f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c2131" },
   ],
 };
 
@@ -41,9 +42,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <LeaveProvider>
               <PickProvider>
                 <TopBar />
-                <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-4 pt-6 pb-6 outline-none sm:px-7">
+                <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col px-4 pt-5 pb-6 panes:has-[.scroll-area]:min-h-0 panes:has-[.scroll-area]:pb-0 outline-none sm:px-7">
                   {children}
                 </main>
+                <NotifyOffer />
               </PickProvider>
             </LeaveProvider>
           </ScanProvider>

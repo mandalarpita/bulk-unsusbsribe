@@ -51,14 +51,14 @@ export function Hero({ title, children }: { title: string; children: ReactNode }
         render={({ line, category }) => (
           <span className="stamp @container block size-full">
             <span className={cn("absolute inset-[9px] grid place-items-center overflow-hidden p-[4cqw] text-center", artOf(category))}>
-              <span className="display text-[17cqw] text-balance">{line}</span>
+              <span className="display text-[14cqw] text-balance">{line}</span>
             </span>
           </span>
         )}
       />
       {/* Only the words and buttons catch the pointer, so the pile stays playable around them. */}
       <div className="pointer-events-none relative min-h-[44rem] px-4 pt-8 sm:min-h-[36rem] sm:px-7 sm:pt-[7vh] [&_:is(a,button,label,summary,[data-slot=alert])]:pointer-events-auto">
-        <h1 tabIndex={-1} className="display max-w-[19ch] text-[clamp(3.6rem,min(10vw,15vh),8.5rem)] text-balance outline-none">
+        <h1 tabIndex={-1} className="display max-w-[19ch] text-[clamp(2.8rem,min(7vw,11vh),6rem)] text-balance outline-none">
           {title}
         </h1>
         {children}

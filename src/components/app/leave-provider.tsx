@@ -33,6 +33,8 @@ export interface Job {
   counted?: boolean;
   /** Seen to have stopped. Kept here so starting over doesn't lose it. */
   stopped?: boolean;
+  /** Their last sign of life when that was decided. */
+  quietSince?: number;
 }
 
 interface Leave {
@@ -44,7 +46,7 @@ interface Leave {
   retry: (ids: string[], method?: UnsubscribeMethod) => void;
   /** The user finished it on the sender's page or by email. */
   markDone: (id: string) => void;
-  markStopped: (ids: string[]) => void;
+  markStopped: (found: { id: string; since: number }[]) => void;
 }
 
 const Context = createContext<Leave | null>(null);
@@ -132,16 +134,19 @@ export function LeaveProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       const job = latest.current.get(id);
       if (!job || job.status === "sending") return;
-      put([{ ...job, status: "sent", reason: null, at: Date.now(), counted: true, stopped: false }]);
+      put([{ ...job, status: "sent", reason: null, at: Date.now(), counted: true, stopped: false, quietSince: undefined }]);
       countSent(job);
     },
     [put, countSent],
   );
 
   const markStopped = useCallback(
-    (ids: string[]) => {
-      const jobs = ids.map((id) => latest.current.get(id)).filter((job) => job !== undefined);
-      if (jobs.length > 0) put(jobs.map((job) => ({ ...job, stopped: true })));
+    (found: { id: string; since: number }[]) => {
+      const jobs = found.flatMap(({ id, since }) => {
+        const job = latest.current.get(id);
+        return job ? [{ ...job, stopped: true, quietSince: since }] : [];
+      });
+      if (jobs.length > 0) put(jobs);
     },
     [put],
   );
@@ -197,7 +202,7 @@ export function LeaveProvider({ children }: { children: ReactNode }) {
         .filter(
           (job) => job && job.status !== "sending" && job.list.method.kind === "one-click",
         ) as Job[];
-      put(again.map((job) => ({ ...job, status: "sending", reason: null, at: Date.now(), stopped: false })));
+      put(again.map((job) => ({ ...job, status: "sending", reason: null, at: Date.now(), stopped: false, quietSince: undefined })));
       addToTotals({ requests: again.length });
       send(again.map((job) => job.list.id));
     },

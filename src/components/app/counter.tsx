@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 const CATCH_UP_MS = 1000;
 
 /**
@@ -39,14 +41,14 @@ export function Count({ value, className }: { value: number; className?: string 
 export function Counter({ value, className }: { value: number; className?: string }) {
   const text = useCounter(value).toLocaleString("en");
   return (
-    <span className={className}>
+    <span className={cn("tabular-nums", className)}>
       <span className="sr-only">{text}</span>
       <span aria-hidden className="inline-flex items-baseline leading-none">
         {[...text].map((character, i) => {
           const place = text.length - i;
           if (character === ",") return <span key={place}>,</span>;
           return (
-            <span key={place} className="inline-flex h-[1em] w-[0.47em] justify-center [clip-path:inset(0)]">
+            <span key={place} className="inline-flex h-[1em] w-[1ch] justify-center [clip-path:inset(0)]">
               <span className="digits" style={{ transform: `translateY(-${character}em)` }} />
             </span>
           );

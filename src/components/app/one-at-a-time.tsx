@@ -15,7 +15,7 @@ import { formatDate, number, plural, verdict } from "./subscription-details";
 
 function Key({ children }: { children: string }) {
   return (
-    <kbd aria-hidden className="rounded-sm border border-current px-1.5 font-mono text-xs max-sm:hidden">
+    <kbd aria-hidden className="rounded-sm bg-current/12 px-1.5 font-mono text-xs max-sm:hidden">
       {children}
     </kbd>
   );
@@ -39,13 +39,13 @@ function Envelope({ item, hidden }: { item: Subscription; hidden?: boolean }) {
   return (
     <section
       aria-hidden={hidden}
-      className="flex h-full flex-col overflow-hidden rounded-md bg-card text-card-foreground shadow-[0_10px_30px_rgb(6_14_48/0.4)]"
+      className="flex h-full flex-col overflow-hidden rounded-md bg-card text-card-foreground shadow-float"
     >
       <span aria-hidden className="airmail h-3.5 shrink-0" />
-      <div className="flex min-h-0 flex-1 flex-col p-5 sm:p-7">
+      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-2xl leading-tight font-extrabold break-words sm:text-3xl">{item.name}</h2>
+            <h2 className="text-xl leading-tight font-semibold break-words">{item.name}</h2>
             <p className="mt-1 text-muted-foreground">{verdict(item)}</p>
           </div>
           <span className="size-24 shrink-0 sm:size-32">
@@ -58,7 +58,7 @@ function Envelope({ item, hidden }: { item: Subscription; hidden?: boolean }) {
             />
           </span>
         </div>
-        <p className="mt-3 text-lg font-bold">
+        <p className="mt-3 font-semibold">
           {item.leaveReason ?? `${plural(item.emails.length, "email")}, ${item.unreadPercent}% unread`}
         </p>
         <ul className="mt-auto pt-3">
@@ -171,7 +171,7 @@ export function OneAtATime({ subscriptions }: { subscriptions: Subscription[] })
         </div>
         <span aria-hidden className="mb-5 block h-1.5 bg-well">
           <span
-            className="block h-full origin-left bg-sun transition-transform duration-300"
+            className="block h-full origin-left bg-primary transition-transform duration-300"
             style={{ transform: `scaleX(${queue.length ? history.length / queue.length : 1})` }}
           />
         </span>
@@ -243,7 +243,7 @@ export function OneAtATime({ subscriptions }: { subscriptions: Subscription[] })
             <Button
               size="big"
               aria-keyshortcuts="k ArrowRight"
-              className="bg-keep px-3 text-white hover:bg-[#096444]"
+              className="bg-keep px-3 text-white hover:bg-[#3a6a53]"
               onClick={() => decide("keep")}
             >
               <Heart aria-hidden /> Keep <Key>K</Key>

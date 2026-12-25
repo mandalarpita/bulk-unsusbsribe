@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { expectAccessible } from "./accessible";
@@ -44,10 +45,10 @@ test("connect, scan and disconnect by keyboard, leaving nothing behind", async (
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Privacy" }).click();
-  await expect(page.getByRole(heading, { level: 1, name: "Privacy" })).toBeVisible();
-  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "FAQ" }).click();
+  await expect(page.getByRole(heading, { level: 1, name: "Privacy notice" })).toBeVisible();
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Common questions" }).click();
   await expect(page).toHaveURL("/privacy#faq");
-  await expect(page.getByRole(heading, { name: "FAQ" })).toBeInViewport();
+  await expect(page.getByRole(heading, { name: "Common questions" })).toBeInViewport();
   await expect(page.getByText("Its permission can’t open the text or attachments.")).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("link", { name: "Subscriptions" }).click();
@@ -168,7 +169,7 @@ test("clearing cookies clears the results too", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Start checking my mailbox" })).toBeVisible();
 });
 
-test("choose while the scan runs, and nothing moves until asked", async ({ page }) => {
+test("new senders join the list while the scan runs, and nothing else moves", async ({ page }) => {
   await fakeGoogle(page, 900, 0);
   await connect(page);
   await page.getByRole("button", { name: "Start checking my mailbox" }).click();
@@ -178,11 +179,11 @@ test("choose while the scan runs, and nothing moves until asked", async ({ page 
 
   const names = () => page.getByRole("list").getByRole("checkbox").evaluateAll((all) => all.map((box) => box.ariaLabel));
   const before = await names();
-  const show = page.getByRole("button", { name: /^Show \d+ new$/ });
-  await expect(show).toBeVisible();
-  await page.waitForTimeout(1500);
-  expect(await names()).toEqual(before);
+  await expect.poll(async () => (await names()).length, { timeout: 20_000 }).toBeGreaterThan(before.length);
+  expect((await names()).slice(0, before.length)).toEqual(before);
 
+  const strip = page.getByLabel("Mailbox progress");
+  const running = await strip.boundingBox();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByText(/Stopped/)).toBeVisible();
   await expectAccessible(page); // also with the pointer over the button
@@ -192,9 +193,52 @@ test("choose while the scan runs, and nothing moves until asked", async ({ page 
   const runCount = async () => Number((await page.getByText(/in this run/).innerText()).match(/(\d+) of 900/)![1]);
   const stoppedAt = await runCount();
   await page.reload(); // a stopped scan stays stopped, and keeps its place
+  await expect(page.getByRole("button", { name: /^Continue/ })).toBeVisible();
+  expect(await strip.boundingBox()).toEqual(running); // the header is the same size, running or not
   await page.getByRole("button", { name: /^Continue/ }).click();
   await expect(page.getByText(/ of 900 in this run/)).toBeVisible();
   expect(await runCount()).toBeGreaterThanOrEqual(stoppedAt);
+});
+
+test("offers a notification once a check has run for 30 seconds", async ({ page }) => {
+  // Headless Chrome blocks real ones.
+  await page.addInitScript(() => {
+    class Fake {
+      static permission = "default";
+      static requestPermission = async () => (Fake.permission = "granted");
+      constructor(title: string) {
+        document.title = `Sent: ${title}`;
+      }
+    }
+    Object.assign(window, { Notification: Fake });
+  });
+  await page.clock.install();
+  await fakeGoogle(page, 900, 0);
+  await connect(page);
+  await page.getByRole("button", { name: "Start checking my mailbox" }).click();
+  await expect(page.getByRole(heading, { name: "Top senders so far" })).toBeVisible();
+  const offer = page.getByRole("button", { name: "Notify me" });
+  await expect(offer).toBeHidden();
+  await page.getByRole("button", { name: "Choose senders" }).click();
+  await page.clock.fastForward(30_000);
+  await expect(offer).toBeVisible();
+  // Only this part: the rest never stops moving while a check runs.
+  await page.waitForTimeout(500);
+  const { violations } = await new AxeBuilder({ page }).include("aside").analyze();
+  expect(violations).toEqual([]);
+
+  await offer.click();
+  await expect(page.getByText("You’ll get a notification when it’s done")).toBeVisible();
+  await expect(offer).toBeHidden();
+  await page.clock.fastForward(5000);
+  await expect(page.getByText("You’ll get a notification when it’s done")).toBeHidden();
+
+  // It arrives while another app is in front, even if this page can still be seen.
+  await page.evaluate(() => {
+    document.hasFocus = () => false;
+  });
+  await page.route("https://gmail.googleapis.com/**", (route) => route.fulfill({ status: 403, json: {} }));
+  await expect(page).toHaveTitle(/^Sent: /, { timeout: 20_000 });
 });
 
 test("keeps its pace in a background tab", async ({ page }) => {

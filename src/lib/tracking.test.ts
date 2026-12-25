@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { EmailRecord } from "./gmail/scan";
 import { findSubscriptions } from "./subscriptions";
-import { trackRequests, type Asked, type Covered } from "./tracking";
+import { quietTime, trackRequests, type Asked, type Covered } from "./tracking";
 
 const DAY = 86_400_000;
 const ASKED = Date.UTC(2026, 0, 1);
@@ -39,32 +39,44 @@ function track(records: EmailRecord[], checkedTo: number | null, now: number, as
   return { stage: result.stages.get(asked[0].list.id), ...result };
 }
 
-it("waits longer for senders who write less often", () => {
-  const by = (perMonth: number) => {
-    const { stage } = track([], null, 1, [ask(perMonth)]);
-    return stage?.name === "waiting" ? Math.round((stage.by - ASKED) / DAY) : null;
-  };
-  expect([60, 30.4, 4.34, 1, 0].map(by)).toEqual([12, 12, 26, 65, 65]);
+it("waits as long as each sender's own pace needs", () => {
+  const wait = (perMonth: number, dates?: number[]) => Math.round(quietTime(perMonth, dates) / DAY);
+  // 5 a day, daily, weekly, twice a month, monthly, unknown
+  expect([152, 30.4, 4.34, 2, 1, 0].map((pace) => wait(pace))).toEqual([1, 2, 14, 30, 60, 60]);
+  expect(wait(30.4, [day(-20), day(-10), day(-9)])).toBe(10); // often, but in bursts
+});
+
+it("knows within a day for someone who wrote all day, and not for someone who rarely does", () => {
+  const busy = Array.from({ length: 24 }, (_, i) => email(-i / 8));
+  expect(track(busy, 0.5, 0.5, [ask(240)]).stage).toMatchObject({ name: "waiting", quiet: DAY / 2, progress: 0.5 });
+  expect(track(busy, 1.1, 1.1, [ask(240)]).stage).toEqual({ name: "stopped", since: ASKED });
+  expect(track([email(-3), email(-18)], 20, 20, [ask(2)]).stage).toMatchObject({ name: "waiting", due: false });
+  expect(track([email(-3), email(-18)], 31, 31, [ask(2)]).stage?.name).toBe("stopped");
 });
 
 it("only says stopped once emails up to that day were checked", () => {
-  const before = [email(-3), email(2)]; // one more in the first days is normal
-  expect(track(before, 5, 6).stage).toMatchObject({ name: "waiting", due: false });
-  expect(track(before, 5, 40).stage).toMatchObject({ name: "waiting", due: true });
-  expect(track(before, 12, 40).stage).toEqual({ name: "stopped", since: day(2) });
+  const before = [email(-3), email(-2), email(2)]; // one more in the first days is normal
+  expect(track(before, 3, 3).stage).toMatchObject({ name: "waiting", by: day(4), due: false });
+  expect(track(before, 3, 40).stage).toMatchObject({ name: "waiting", due: true });
+  expect(track(before, 5, 40).stage).toEqual({ name: "stopped", since: day(2) });
 });
 
 it("starts the wait again when there's a gap in what was checked", () => {
-  expect(track([], 25, 25, [ask()], day(20)).stage).toEqual({ name: "waiting", by: day(32), due: false });
+  expect(track([], 21, 21, [ask()], day(20)).stage).toMatchObject({ name: "waiting", by: day(22), quiet: DAY });
 });
 
 it("notices emails that keep coming, even after they had stopped", () => {
   expect(track([email(-3), email(9)], 10, 10).stage).toMatchObject({ name: "still", lastEmail: day(9) });
   expect(track([email(50)], 60, 60, [ask(30.4, { stopped: true })]).stage?.name).toBe("still");
+  // One more in the first days, after they seemed to have stopped.
+  const asked = [ask(30.4, { stopped: true, quietSince: ASKED })];
+  expect(track([email(3)], 3.5, 3.5, asked).stage?.name).toBe("waiting");
 });
 
 it("remembers who stopped after starting over", () => {
   expect(track([], null, 40, [ask(30.4, { stopped: true })]).stage?.name).toBe("stopped");
+  const asked = [ask(30.4, { stopped: true, quietSince: day(3) })];
+  expect(track([], null, 40, asked).stage).toEqual({ name: "stopped", since: day(3) });
 });
 
 it("treats a renamed list at the same address as still emailing", () => {

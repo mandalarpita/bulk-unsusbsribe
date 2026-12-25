@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import { expectAccessible } from "./accessible";
 import { connect, disconnect, fakeGoogle } from "./fake-google";
@@ -16,15 +18,31 @@ test.beforeEach(async ({ page }) => {
 
 test("filter by group, select all, and see details", async ({ page }) => {
   const review = page.getByRole("button", { name: "Review" });
-  await expect(page.getByText("Nothing selected")).toBeVisible();
-  await expect(review).toBeDisabled();
+  await expect(page.getByText("Nothing selected")).toBeAttached();
+  await expect(review).toHaveCount(0);
 
   // The busiest sender is first, as it was while scanning.
   await expect(page.getByRole("list").getByRole("checkbox").first()).toHaveAccessibleName("Select Northwind Shop");
 
+  // Tab names, the title and "Select all" start on the same line.
+  const left = (locator: Locator) => locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return Math.round(range.getBoundingClientRect().left);
+  });
+  const edge = (await page.getByRole("heading", { level: 1 }).boundingBox())!.x;
+  expect(await left(page.getByRole("button", { name: /^All senders/ }))).toBe(edge);
+  expect(Math.round((await page.getByRole("checkbox", { name: /^Select all/ }).boundingBox())!.x)).toBe(edge);
+
   await page.getByRole("button", { name: /^Worth keeping/ }).click();
   await expect(select(page, "Bright Bank")).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /^Select all 0/ })).toBeDisabled();
+  // In their own tab they can all be picked. Review still asks about each one.
+  await page.getByRole("checkbox", { name: /^Select all/ }).check();
+  await expect(select(page, "Bright Bank")).toBeChecked();
+  await review.click();
+  await expect(page.getByText("Are you sure? Looks like a bank or money service.")).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Clear" }).click();
   await page.getByRole("button", { name: /^All senders/ }).click();
 
   // Select all never touches the bank.
@@ -32,7 +50,7 @@ test("filter by group, select all, and see details", async ({ page }) => {
   await expect(select(page, "Northwind Shop")).toBeChecked();
   await expect(select(page, "Bright Bank")).not.toBeChecked();
   await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page.getByText("Nothing selected")).toBeVisible();
+  await expect(page.getByText("Nothing selected")).toBeAttached();
 
   // A click anywhere on the card selects it.
   await page.getByRole("listitem").filter({ hasText: "Northwind Shop" }).getByText(/^\d+% unread$/).click();
@@ -68,20 +86,25 @@ test("throw senders where they belong", async ({ page }) => {
   await page.getByRole("button", { name: "Pile", exact: true }).click();
   const piece = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}, \\d+ email`) });
   const settled = async (name: string) => {
+    // Still for a while: on a busy computer, one that's about to fall can look still.
     let last = "";
+    let still = 0;
     await expect
       .poll(async () => {
         const now = JSON.stringify(await piece(name).boundingBox());
-        const same = now === last;
+        still = now === last ? still + 1 : 0;
         last = now;
-        return same;
-      }, { intervals: [250] })
+        return still >= 3;
+      }, { intervals: [250], timeout: 15_000 })
       .toBe(true);
   };
   const carry = async (name: string, zone: "leave" | "keep") => {
     // On a phone, the bars at the top and bottom would cover part of the pile.
     await page.locator("[data-zone=keep]").evaluate((element) => {
-      window.scrollBy(0, element.getBoundingClientRect().top - 80);
+      const area = element.closest(".scroll-area")!;
+      const inside = getComputedStyle(area).overflowY === "auto";
+      const edge = inside ? area.getBoundingClientRect().top : 80;
+      (inside ? area : document.documentElement).scrollBy(0, element.getBoundingClientRect().top - edge);
     });
     await settled(name);
     const from = (await piece(name).boundingBox())!;
@@ -98,7 +121,12 @@ test("throw senders where they belong", async ({ page }) => {
   await expect(piece("Northwind Shop")).toHaveCount(0);
 
   await carry("Harbor Books", "keep");
-  await expect(piece("Harbor Books")).toBeVisible(); // it falls back in
+  await expect(piece("Harbor Books")).toHaveCount(0);
+  const takeOut = page.getByRole("button", { name: "Take Harbor Books out of Keep" });
+  await takeOut.click(); // and back onto the pile
+  await expect(piece("Harbor Books")).toBeVisible();
+  await carry("Harbor Books", "keep");
+  await expect(takeOut).toBeVisible();
   await expect(page.getByText(/^1 selected/)).toBeVisible();
 
   // A click opens it, and it can be done from there by keyboard.
@@ -110,7 +138,7 @@ test("throw senders where they belong", async ({ page }) => {
   await expect(page.getByText(/^2 selected/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
-  await settled("Harbor Books");
+  await settled("Bright Bank");
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "Stamps", exact: true }).click();
@@ -131,7 +159,7 @@ test("every screen has an address, and Back and Forward work", async ({ page }) 
   await expect(page).toHaveURL("/unsubscribed");
   await expect(page).toHaveTitle(/^Unsubscribed/);
   await page.getByRole("link", { name: "Privacy" }).click();
-  await expect(title).toHaveText("Privacy");
+  await expect(title).toHaveText("Privacy notice");
 
   await page.goBack();
   await expect(title).toHaveText("Unsubscribed");
@@ -148,13 +176,18 @@ test("every screen has an address, and Back and Forward work", async ({ page }) 
 
   // The list comes back as it was left: same filter, same place on the page.
   await search(page).fill("o");
-  await page.evaluate(() => window.scrollTo(0, 150));
+  const place = () =>
+    page.evaluate(() => Math.max(window.scrollY, document.querySelector(".scroll-area")?.scrollTop ?? 0));
+  await page.evaluate(() => {
+    window.scrollTo(0, 150);
+    document.querySelector(".scroll-area")!.scrollTo(0, 150);
+  });
   await page.getByRole("button", { name: "Review" }).click();
   await expect(page).toHaveURL("/review");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(place).toBe(0);
   await page.goBack();
   await expect(search(page)).toHaveValue("o");
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(150);
+  await expect.poll(place).toBe(150);
 
   // Once sent, Back skips the finished review.
   await page.goForward();
@@ -194,7 +227,7 @@ test("go one at a time with the keyboard, and undo", async ({ page }) => {
   await expect(name).not.toHaveText("Northwind Shop");
   await expect(page.getByText("0 selected")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Nothing selected")).toBeVisible();
+  await expect(page.getByText("Nothing selected")).toBeAttached();
   await expect(page.getByRole("listitem").filter({ hasText: "Northwind Shop" }).getByText("Keeping")).toBeVisible();
 });
 
@@ -247,12 +280,20 @@ test("confirm, see each result, retry, and remember who was left", async ({ page
   await page.getByRole("link", { name: "Unsubscribed" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Unsubscribed" })).toBeFocused();
   await expect(page.getByRole("heading", { name: /^Waiting/ })).toBeVisible();
-  await expect(page.getByText(/^We'll know by/).first()).toBeVisible();
+  await expect(page.getByText(/^We'll know/).first()).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Northwind Shop" }).first()).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Clear my stats" }).click();
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download my data" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe("bulk-unsubscribe-data.csv");
+  expect(await readFile(await file.path(), "utf8")).toMatch(/Northwind Shop,deals@northwind-shop\.com,.*,Waiting,/);
+  await page.getByRole("button", { name: /^Account/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Download my data" })).toBeVisible();
+  await expectAccessible(page, ["region"]); // An open menu sits outside the page's sections.
+  await page.keyboard.press("Escape");
   await disconnect(page);
   await expect(page.getByText("Disconnected")).toBeVisible();
 });
@@ -341,4 +382,51 @@ test("flags the same company on a new address", async ({ page }) => {
   await page.getByRole("button", { name: "Unsubscribe", exact: true }).click();
   await page.getByRole("link", { name: "Unsubscribed" }).click();
   await expect(page.getByText(/from another address/)).toHaveCount(0);
+});
+
+test("only the content scrolls when there is room", async ({ page, viewport }) => {
+  test.skip(viewport!.width < 1024, "the whole page scrolls on a phone");
+  const title = page.getByRole("heading", { level: 1 });
+  const area = page.locator(".scroll-area");
+  const scrolled = () => area.evaluate((element) => element.scrollTop);
+  const pageFits = async () => {
+    const extra = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(extra).toBe(0);
+    await expect(title).toBeInViewport();
+  };
+
+  // Over the cards, over the title, and with the keyboard.
+  await page.getByRole("button", { name: "Details for Northwind Shop" }).hover();
+  const start = await scrolled();
+  await page.mouse.wheel(0, 60);
+  await expect.poll(scrolled).toBe(start + 60);
+  await title.hover();
+  await page.mouse.wheel(0, 20);
+  await expect.poll(scrolled).toBe(start + 80);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await page.keyboard.press("Home");
+  await expect.poll(scrolled).toBe(0);
+  await page.keyboard.press("PageDown");
+  await expect.poll(scrolled).toBeGreaterThan(100);
+  await pageFits();
+  // Another group starts from its first card.
+  await page.getByRole("button", { name: /^Suggested to leave/ }).click();
+  await expect.poll(scrolled).toBe(0);
+
+  await page.getByRole("link", { name: "Scan" }).click();
+  await expect(title).toHaveText("Your pile of mail");
+  await pageFits();
+
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(title).toHaveText("Privacy notice");
+  const contents = page.getByRole("navigation", { name: "On this page" });
+  const at = await contents.boundingBox();
+  for (const name of ["Cookies", "Common questions", "Contact"]) {
+    await contents.getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 2, name: name === "Cookies" ? /cookies/ : name === "Contact" ? /contact us/ : name })).toBeInViewport();
+    await expect(contents.getByRole("link", { name })).toHaveAttribute("aria-current", "location");
+  }
+  await expect.poll(scrolled).toBeGreaterThan(1000);
+  expect(await contents.boundingBox()).toEqual(at);
+  await pageFits();
 });

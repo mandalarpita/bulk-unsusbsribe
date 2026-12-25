@@ -55,10 +55,9 @@ export function readTotals(): Totals {
   return lastTotals;
 }
 
-function save(text: string | null): void {
+function save(text: string): void {
   try {
-    if (text === null) window.localStorage.removeItem(KEY);
-    else window.localStorage.setItem(KEY, text);
+    window.localStorage.setItem(KEY, text);
   } catch {
     // Same as above.
   }
@@ -70,8 +69,6 @@ export function addToTotals(more: Partial<Totals>): void {
   for (const field of FIELDS) totals[field] += more[field] ?? 0;
   save(JSON.stringify(totals));
 }
-
-export const clearTotals = () => save(null);
 
 export function watchTotals(listener: () => void): () => void {
   listeners.add(listener);

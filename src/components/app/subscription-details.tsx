@@ -21,6 +21,20 @@ export function formatDate(date: number | null): string {
   });
 }
 
+const DAY = 86_400_000;
+
+/** "later today", "tomorrow" or "by Jan 3". */
+export function formatBy(date: number): string {
+  const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(date) - midnight(Date.now())) / DAY);
+  if (days <= 0) return "later today";
+  return days === 1 ? "tomorrow" : `by ${formatDate(date)}`;
+}
+
+export function formatSpan(ms: number): string {
+  return ms < 2 * DAY ? plural(Math.floor(ms / (DAY / 24)), "hour") : plural(Math.floor(ms / DAY), "day");
+}
+
 /** One short line on what we make of a sender. */
 export function verdict(item: Subscription): string {
   if (item.spam) return "Possible spam";

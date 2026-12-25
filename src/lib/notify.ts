@@ -32,9 +32,9 @@ export async function toggleNotify(): Promise<void> {
   for (const listener of listeners) listener();
 }
 
-/** Only when the user is looking at something else. */
+/** Only when the user is in another tab or another app. */
 export function notify(title: string, body: string): void {
-  if (!document.hidden || readNotify() !== "on") return;
+  if (document.hasFocus() || readNotify() !== "on") return;
   const notification = new Notification(title, { body, icon: "/icon.svg" });
   notification.onclick = () => {
     window.focus();

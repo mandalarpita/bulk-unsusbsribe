@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import type { EmailRecord } from "./gmail/scan";
 import { NO_PICKS, selectionOf, setKept, setSelected, toggleList } from "./picks";
-import { describeWindow, findSubscriptions, isSafeToBulkSelect, leavable, sortSubscriptions, stillEmailing, weeklyCounts } from "./subscriptions";
+import { describePace, describeWindow, findSubscriptions, isSafeToBulkSelect, leavable, sortSubscriptions, stillEmailing, weeklyCounts } from "./subscriptions";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 1);
@@ -127,4 +127,8 @@ it("selects, keeps and part-selects", () => {
   const kept = setKept(all, fern, true);
   expect(selectionOf(kept, fern)).toBe("none");
   expect(setSelected(kept, [fern], true).kept.size).toBe(0);
+});
+
+it("says how often they write in the unit that fits", () => {
+  expect([152, 30.4, 9, 2, 0.4].map(describePace)).toEqual(["5 a day", "1 a day", "2 a week", "2 a month", "less than 1 a month"]);
 });

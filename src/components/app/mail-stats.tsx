@@ -22,12 +22,12 @@ export function ReadStats({ senders }: { senders: Sender[] }) {
   const ignored = total ? Math.round((unread / total) * 100) : 0;
 
   return (
-    <section className="rounded-lg bg-sun p-5 text-[#14204a]">
-      <h2 className="display text-4xl text-balance tabular-nums">
+    <section className="rounded-lg bg-sun p-4 text-ink">
+      <h2 className="display text-2xl text-balance tabular-nums">
         <Count value={ignored} />% of it is unread
       </h2>
-      <span aria-hidden className="mt-3 flex h-3 bg-white">
-        <span className="bg-[#14204a] transition-[width] duration-1000 ease-linear" style={{ width: `${ignored}%` }} />
+      <span aria-hidden className="mt-3 flex h-2 overflow-hidden rounded-full bg-paper/60">
+        <span className="bg-ink/60 transition-[width] duration-1000 ease-linear" style={{ width: `${ignored}%` }} />
       </span>
       <dl className="mt-3 space-y-1 font-semibold">
         <div className="flex justify-between gap-3">

@@ -159,6 +159,11 @@ it("knows whether anything new was missed", () => {
   expect(check(["a5", "a4", "a2"], ["a5", "a4"], known)).toEqual({ caughtUp: true, restarted: false }); // a3 was deleted
   expect(check(all, ["a5"])).toEqual({ caughtUp: true, restarted: true }); // the first check
   expect(check(all, all)).toEqual({ caughtUp: true, restarted: false });
+  const dateOf = (id: string) => Number(id.slice(1)) * 100;
+  const reach = (checked: string[]) => coverageOf({ A: all }, new Set(checked), {}, dateOf).reach;
+  expect(reach(["a1"])).toBe(Infinity); // the newest wasn't checked, so nothing is certain
+  expect(reach(all)).toBe(0);
+  expect(coverageOf({ A: ["b9", ...all] }, new Set(["b9"]), {}, () => 700).reach).toBe(700);
 });
 
 it("reads names and addresses safely", () => {

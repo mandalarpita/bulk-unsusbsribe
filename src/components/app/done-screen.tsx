@@ -11,6 +11,7 @@ import { Heading } from "./heading";
 import { JobGroup } from "./job-card";
 import { useLeave, type Job } from "./leave-provider";
 import { usePicks } from "./pick-provider";
+import { ScrollArea } from "./scroll-area";
 import { number } from "./subscription-details";
 import { useTracking } from "./use-tracking";
 
@@ -104,19 +105,19 @@ export function DoneScreen() {
           : `${sent.length} sent, ${needsYou.length} need you, ${failed.length} failed`}
       </p>
 
-      <section aria-label="This time" className="mb-7 overflow-hidden rounded-lg bg-card text-card-foreground">
+      <section aria-label="This time" className="mb-8 shrink-0 overflow-hidden panes:mb-6 rounded-lg bg-card text-card-foreground">
         <div aria-hidden className={cn("airmail h-3", busy && "airmail-moving")} />
-        <div className="flex flex-wrap items-end gap-x-10 gap-y-4 p-5">
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-4 p-4 sm:p-5">
           <p>
-            <span className="display block text-8xl tabular-nums sm:text-9xl">
+            <span className="display block text-5xl tabular-nums sm:text-6xl">
               <Count value={sent.length} />
-              <span className="text-5xl text-muted-foreground sm:text-6xl"> / {number(mine.length)}</span>
+              <span className="text-3xl text-muted-foreground"> / {number(mine.length)}</span>
             </span>
             <span className="font-semibold">{mine.length === 1 ? "request sent" : "requests sent"}</span>
           </p>
           {fewer > 0 && (
             <p>
-              <span className="display block text-6xl tabular-nums sm:text-7xl">
+              <span className="display block text-4xl tabular-nums">
                 {"\u2212"}
                 <Count value={fewer} />
               </span>
@@ -135,20 +136,22 @@ export function DoneScreen() {
         </div>
       </section>
 
-      <JobGroup title="Needs you" jobs={needsYou} />
-      <JobGroup
-        title="Failed"
-        jobs={failed}
-        action={
-          failed.length > 1 && (
-            <Button variant="paper" onClick={() => retry(failed.map((job) => job.list.id))}>
-              <RotateCcw aria-hidden /> Retry all
-            </Button>
-          )
-        }
-      />
-      <JobGroup title="Sending" jobs={sending} />
-      <JobGroup title="Request sent" jobs={sent} tracked={tracked} />
+      <ScrollArea name="done">
+        <JobGroup title="Needs you" jobs={needsYou} />
+        <JobGroup
+          title="Failed"
+          jobs={failed}
+          action={
+            failed.length > 1 && (
+              <Button variant="paper" onClick={() => retry(failed.map((job) => job.list.id))}>
+                <RotateCcw aria-hidden /> Retry all
+              </Button>
+            )
+          }
+        />
+        <JobGroup title="Sending" jobs={sending} />
+        <JobGroup title="Request sent" jobs={sent} tracked={tracked} />
+      </ScrollArea>
     </>
   );
 }

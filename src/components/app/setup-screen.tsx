@@ -106,7 +106,7 @@ const PROBLEMS = {
   save: "The key couldn’t be saved. Check that the app is still running, then try again.",
 };
 
-const FIELD = "mt-1 h-12 w-full rounded-md border-2 border-input bg-card px-3 font-mono text-sm";
+const FIELD = "mt-1 h-12 w-full rounded-md border border-input bg-card px-3 font-mono text-sm";
 
 function KeyForm() {
   const router = useRouter();
@@ -148,8 +148,8 @@ function KeyForm() {
   };
 
   return (
-    <form onSubmit={save} className="mt-5 space-y-4 rounded-lg bg-card p-6 text-card-foreground">
-      <h2 className="text-lg font-extrabold">Add your key</h2>
+    <form onSubmit={save} className="mt-5 space-y-4 rounded-lg bg-card p-4 sm:p-5 text-card-foreground">
+      <h2 className="text-lg font-semibold">Add your key</h2>
       <label className="block font-semibold">
         Choose the file you downloaded from Google
         <input
@@ -206,7 +206,7 @@ export function SetupScreen({ missing }: { missing: Missing }) {
               {index + 1}
             </span>
             <div className="min-w-0">
-              <h2 className="text-lg font-extrabold">{title}</h2>
+              <h2 className="text-lg font-semibold">{title}</h2>
               <p className="mt-0.5 leading-relaxed text-muted-foreground">{body}</p>
             </div>
           </li>

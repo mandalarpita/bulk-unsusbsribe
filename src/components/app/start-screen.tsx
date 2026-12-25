@@ -38,7 +38,7 @@ export function StartScreen() {
         </label>
       </div>
       <details className="group mt-4 max-w-md">
-        <summary className="flex min-h-11 w-fit list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
+        <summary className="-ml-1 flex min-h-11 w-fit list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
           <ChevronDown aria-hidden className="size-5 transition-transform group-open:rotate-180" /> Learn more
         </summary>
         <ul className="pointer-events-auto mt-1 list-disc space-y-1.5 bg-card py-4 pr-5 pl-9 text-card-foreground">

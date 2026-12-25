@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-import { PileWorld, pieceSizes } from "@/lib/pile";
+import { PileWorld, pieceSizes, type Landing } from "@/lib/pile";
 import { cn } from "@/lib/utils";
 
 export interface PileItem {
@@ -35,7 +35,7 @@ export function Pile<T extends PileItem>({
   items: T[];
   render: (item: T) => ReactNode;
   onOpen?: (key: string) => void;
-  onZone?: (key: string, zone: string) => void;
+  onZone?: (key: string, zone: string, from: Landing) => void;
   fill?: number;
   min?: number;
   max?: number;
@@ -47,10 +47,10 @@ export function Pile<T extends PileItem>({
   const elements = useRef(new Map<string, HTMLElement>());
   const press = useRef({ x: 0, y: 0, moved: false });
   const [area, setArea] = useState({ width: 0, height: 0 });
-  const land = useEffectEvent((key: string, zone: string) => onZone?.(key, zone));
+  const land = useEffectEvent((key: string, zone: string, from: Landing) => onZone?.(key, zone, from));
 
   useEffect(() => {
-    const made = new PileWorld(box.current!, (key, zone) => land(key, zone));
+    const made = new PileWorld(box.current!, (key, zone, from) => land(key, zone, from));
     world.current = made;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -90,7 +90,7 @@ export function Pile<T extends PileItem>({
   });
 
   return (
-    <div ref={box} aria-hidden={onOpen ? undefined : true} className={cn("relative overflow-hidden", className)}>
+    <div ref={box} aria-hidden={onOpen ? undefined : true} className={cn("relative overflow-hidden select-none", className)}>
       {children}
       {items.map((item) => {
         const shared = {
